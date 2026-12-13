@@ -10,7 +10,7 @@
 <title>Air Blade 125 · Moto TFT Cockpit</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Be+Vietnam+Pro:wght@500;600;700&family=JetBrains+Mono:wght@600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:ital,wght@0,600;0,700;0,800;1,700;1,800&family=Be+Vietnam+Pro:wght@500;600;700&family=JetBrains+Mono:wght@500;600;700&display=swap" rel="stylesheet">
 <script>
   (function () {
     const saved = localStorage.getItem('moto_theme');
@@ -23,21 +23,22 @@
 <style>
   :root {
     color-scheme: dark;
-    --bg-ground: #05070a;
-    --bg-radial: radial-gradient(ellipse 92% 54% at 50% 25%, rgba(28, 40, 62, 0.56) 0%, #05070a 72%);
-    --bg-panel: #0d1118;
-    --bg-panel-hi: #151b26;
-    --bg-inset: #080b10;
+    --bg-ground: #040609;
+    --bg-radial: radial-gradient(ellipse 95% 58% at 50% 28%, rgba(30, 44, 68, 0.42) 0%, #040609 74%);
+    --panel-grad: linear-gradient(180deg, #131924 0%, #090d14 100%);
+    --bg-panel: #0d121b;
+    --bg-panel-hi: #171f2d;
     --border-hair: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.16);
-    --top-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+    --top-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.07);
     --text-primary: #f8fafc;
-    --text-secondary: #8e9bb0;
-    --text-muted: #5b677c;
+    --text-secondary: #8f9db3;
+    --text-muted: #526076;
 
-    --crimson: #e5192b;
-    --crimson-soft: rgba(229, 25, 43, 0.16);
-    --crimson-border: rgba(229, 25, 43, 0.52);
+    --crimson: #ff1e34;
+    --crimson-dim: rgba(229, 25, 43, 0.24);
+    --crimson-soft: rgba(255, 30, 52, 0.15);
+    --crimson-border: rgba(255, 30, 52, 0.50);
 
     --accent: #00d2ff;
     --accent-soft: rgba(0, 210, 255, 0.14);
@@ -51,9 +52,14 @@
     --warn-soft: rgba(255, 176, 32, 0.16);
     --warn-border: rgba(255, 176, 32, 0.48);
 
-    --track-arc: rgba(255, 255, 255, 0.08);
-    --bezel-ring: rgba(255, 255, 255, 0.06);
-    --tick-color: rgba(255, 255, 255, 0.36);
+    --well-core: #121a28;
+    --well-mid: #080c13;
+    --well-edge: #030508;
+    --seg-lit-base: #eef4ff;
+    --seg-unlit: rgba(255, 255, 255, 0.065);
+    --bezel-hi: rgba(255, 255, 255, 0.22);
+    --bezel-lo: rgba(255, 255, 255, 0.05);
+    --tick-color: rgba(255, 255, 255, 0.34);
 
     --font-display: 'Barlow Condensed', system-ui, sans-serif;
     --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
@@ -62,37 +68,43 @@
 
   :root[data-theme="light"] {
     color-scheme: light;
-    --bg-ground: #edf1f7;
-    --bg-radial: radial-gradient(ellipse 92% 54% at 50% 25%, rgba(255, 255, 255, 0.92) 0%, #edf1f7 76%);
+    --bg-ground: #e8eef5;
+    --bg-radial: radial-gradient(ellipse 95% 58% at 50% 28%, rgba(255, 255, 255, 0.92) 0%, #e8eef5 76%);
+    --panel-grad: linear-gradient(180deg, #ffffff 0%, #f6f8fc 100%);
     --bg-panel: #ffffff;
-    --bg-panel-hi: #e2e8f0;
-    --bg-inset: #f1f5f9;
-    --border-hair: rgba(15, 23, 42, 0.12);
-    --border-strong: rgba(15, 23, 42, 0.24);
-    --top-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+    --bg-panel-hi: #dce5f0;
+    --border-hair: rgba(15, 23, 42, 0.11);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --top-sheen: inset 0 1px 0 rgba(255, 255, 255, 0.9);
     --text-primary: #0b1120;
     --text-secondary: #475569;
     --text-muted: #64748b;
 
-    --crimson: #d91424;
-    --crimson-soft: rgba(217, 20, 36, 0.11);
-    --crimson-border: rgba(217, 20, 36, 0.44);
+    --crimson: #dc1428;
+    --crimson-dim: rgba(220, 20, 40, 0.20);
+    --crimson-soft: rgba(220, 20, 40, 0.10);
+    --crimson-border: rgba(220, 20, 40, 0.42);
 
     --accent: #0284c7;
     --accent-soft: rgba(2, 132, 199, 0.12);
-    --accent-border: rgba(2, 132, 199, 0.46);
+    --accent-border: rgba(2, 132, 199, 0.44);
 
     --ok: #15803d;
-    --ok-soft: rgba(21, 128, 61, 0.12);
-    --ok-border: rgba(21, 128, 61, 0.44);
+    --ok-soft: rgba(21, 128, 61, 0.11);
+    --ok-border: rgba(21, 128, 61, 0.42);
 
-    --warn: #c27803;
-    --warn-soft: rgba(194, 120, 3, 0.13);
-    --warn-border: rgba(194, 120, 3, 0.44);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.12);
+    --warn-border: rgba(217, 119, 6, 0.44);
 
-    --track-arc: rgba(15, 23, 42, 0.10);
-    --bezel-ring: rgba(15, 23, 42, 0.08);
-    --tick-color: rgba(15, 23, 42, 0.42);
+    --well-core: #ffffff;
+    --well-mid: #f2f6fb;
+    --well-edge: #e2e9f3;
+    --seg-lit-base: #1e293b;
+    --seg-unlit: rgba(15, 23, 42, 0.085);
+    --bezel-hi: rgba(15, 23, 42, 0.20);
+    --bezel-lo: rgba(15, 23, 42, 0.07);
+    --tick-color: rgba(15, 23, 42, 0.36);
   }
 
   *, *::before, *::after {
@@ -124,7 +136,7 @@
     pointer-events: none;
     z-index: 95;
     border: 4px solid var(--crimson);
-    background-color: rgba(229, 25, 43, 0.12);
+    background-color: rgba(255, 30, 52, 0.12);
     opacity: 0;
     transition: opacity 80ms ease;
   }
@@ -138,7 +150,7 @@
     height: 100dvh;
     max-width: 500px;
     margin: 0 auto;
-    padding-bottom: calc(60px + max(8px, env(safe-area-inset-bottom)));
+    padding-bottom: calc(58px + max(8px, env(safe-area-inset-bottom)));
   }
 
   @media (max-height: 620px) {
@@ -151,7 +163,7 @@
     align-items: center;
     justify-content: space-between;
     gap: 8px;
-    padding: max(10px, env(safe-area-inset-top)) 14px 8px;
+    padding: max(10px, env(safe-area-inset-top)) 14px 6px;
     flex-shrink: 0;
   }
 
@@ -165,7 +177,7 @@
 
   .brand-title {
     font-family: var(--font-display);
-    font-size: clamp(18px, 5vw, 22px);
+    font-size: clamp(18px, 5vw, 21px);
     font-weight: 800;
     letter-spacing: 0.03em;
     color: var(--text-primary);
@@ -179,24 +191,24 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 30px;
+    height: 28px;
     padding: 0 10px;
     min-width: 0;
     max-width: 100%;
     overflow: hidden;
     border-radius: 99px;
-    background-color: var(--bg-panel);
+    background: var(--panel-grad);
     border: 1px solid var(--border-hair);
     color: var(--text-secondary);
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
     transition: border-color 140ms ease;
   }
-  .ble-pill.ok { background-color: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
-  .ble-pill.warn { background-color: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+  .ble-pill.ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+  .ble-pill.warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
   .ble-pill svg { width: 12px; height: 12px; flex-shrink: 0; }
   #bleStatusTxt { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
@@ -211,34 +223,34 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
-    border-radius: 10px;
-    background-color: var(--bg-panel);
+    width: 34px;
+    height: 34px;
+    border-radius: 9px;
+    background: var(--panel-grad);
     border: 1px solid var(--border-hair);
     box-shadow: var(--top-sheen);
     color: var(--text-primary);
     cursor: pointer;
     transition: border-color 140ms ease;
   }
-  .top-icon-btn svg { width: 17px; height: 17px; }
+  .top-icon-btn svg { width: 16px; height: 16px; }
 
   /* ================= ALERT STRIP ================= */
   .alert-strip {
     display: none;
     flex-wrap: wrap;
     gap: 6px;
-    padding: 0 14px 6px;
+    padding: 0 14px 4px;
     flex-shrink: 0;
   }
   .alert-strip.visible { display: flex; }
   .alert-chip {
     display: inline-flex;
     align-items: center;
-    height: 24px;
+    height: 23px;
     padding: 0 9px;
     border-radius: 6px;
-    font-size: 11px;
+    font-size: 10.5px;
     font-weight: 700;
     background-color: var(--crimson-soft);
     border: 1px solid var(--crimson-border);
@@ -253,46 +265,44 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    padding: 0 14px 10px;
-    gap: 10px;
+    padding: 0 14px 8px;
+    gap: 8px;
     min-height: 0;
   }
 
-  /* ================= SLANTED 20-LED SHIFT LIGHT ================= */
-  .led-bar {
+  /* ================= FLUSH CROWN SHIFT-LIGHT STRIP ================= */
+  .crown-strip {
     display: grid;
-    grid-template-columns: repeat(20, 1fr);
+    grid-template-columns: repeat(12, 1fr);
     gap: 3px;
-    padding: 2px 3px 0;
+    width: min(216px, 60vw);
+    margin: 0 auto;
     flex-shrink: 0;
   }
-  .led-seg {
-    height: 7px;
-    border-radius: 2px;
-    transform: skewX(-18deg);
+  .crown-seg {
+    height: 3.5px;
+    border-radius: 1px;
     background-color: var(--bg-panel-hi);
   }
-  .led-seg.on-ok { background-color: var(--ok); }
-  .led-seg.on-accent { background-color: var(--accent); }
-  .led-seg.on-warn { background-color: var(--warn); }
-  .led-seg.on-red { background-color: var(--crimson); }
+  .crown-seg.on-ok { background-color: var(--ok); }
+  .crown-seg.on-warn { background-color: var(--warn); }
+  .crown-seg.on-red { background-color: var(--crimson); }
 
-  /* ================= HERO MOTO TFT CLUSTER (~50% HEIGHT) ================= */
+  /* ================= PRECISION OEM RADIAL TACHOMETER ================= */
   .cluster-hero {
     flex: 1;
-    min-height: 220px;
+    min-height: 236px;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    position: relative;
-    padding: 2px 0 4px;
+    gap: 4px;
   }
 
   .dial-wrap {
     position: relative;
-    width: min(314px, 86vw);
-    aspect-ratio: 300 / 236;
+    width: min(326px, 89vw);
+    aspect-ratio: 320 / 264;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -312,7 +322,7 @@
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    padding-top: 22px;
+    padding-top: 12px;
     pointer-events: none;
   }
 
@@ -320,37 +330,59 @@
     font-family: var(--font-display);
     font-style: italic;
     font-variant-numeric: tabular-nums;
-    font-size: clamp(72px, 21vw, 90px);
+    font-size: clamp(78px, 22vw, 96px);
     font-weight: 800;
-    line-height: 0.86;
+    line-height: 0.84;
     letter-spacing: -0.02em;
     color: var(--text-primary);
     padding-right: 6px;
   }
+  .speed-val.idle {
+    font-style: normal;
+    font-weight: 600;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    padding-right: 0;
+  }
 
   .speed-unit {
     font-family: var(--font-mono);
-    font-size: 12px;
+    font-size: 10.5px;
     font-weight: 700;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.16em;
     color: var(--text-secondary);
-    margin-top: 6px;
+    margin-top: 5px;
   }
 
-  .rpm-pill {
-    margin-top: 8px;
-    padding: 3px 12px;
-    border-radius: 6px;
-    background-color: var(--bg-panel);
-    border: 1px solid var(--border-hair);
+  .dial-rule {
+    width: 48px;
+    height: 1px;
+    margin: 7px 0 6px;
+    background: linear-gradient(90deg, transparent 0%, var(--border-strong) 50%, transparent 100%);
+  }
+
+  .rpm-readout {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 4px;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--accent);
   }
-  .rpm-pill.warn { color: var(--warn); border-color: var(--warn-border); }
-  .rpm-pill.red { color: var(--crimson); border-color: var(--crimson-border); }
+  .rpm-num {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .rpm-num.cyan { color: var(--accent); }
+  .rpm-num.warn { color: var(--warn); }
+  .rpm-num.red { color: var(--crimson); }
+  .rpm-num.idle { color: var(--text-muted); }
+  .rpm-lbl {
+    font-size: 9.5px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+  }
 
   /* ================= HONDA OEM TELL-TALE LAMP STRIP ================= */
   .telltale-row {
@@ -358,8 +390,7 @@
     align-items: center;
     justify-content: center;
     gap: 8px;
-    margin-top: 4px;
-    flex-wrap: nowrap;
+    margin-top: 2px;
     width: 100%;
   }
 
@@ -367,22 +398,22 @@
     display: inline-flex;
     align-items: center;
     gap: 5px;
-    height: 26px;
+    height: 25px;
     padding: 0 10px;
     border-radius: 99px;
-    background-color: var(--bg-panel);
+    background: var(--panel-grad);
     border: 1px solid var(--border-hair);
     font-size: 11px;
     font-weight: 700;
     color: var(--text-muted);
     white-space: nowrap;
   }
-  .lamp svg { width: 13px; height: 13px; flex-shrink: 0; }
-  .lamp.ok { background-color: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
-  .lamp.warn { background-color: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
-  .lamp.err { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
+  .lamp svg { width: 12px; height: 12px; flex-shrink: 0; }
+  .lamp.ok { background: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+  .lamp.warn { background: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+  .lamp.err { background: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
 
-  /* ================= 4-TILE 2x2 LIVE TFT TELEMETRY ================= */
+  /* ================= 4-TILE 2x2 ANODIZED TFT TELEMETRY ================= */
   .tft-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -394,10 +425,10 @@
     display: flex;
     flex-direction: column;
     justify-content: space-between;
-    height: 76px;
-    padding: 10px 12px;
-    border-radius: 13px;
-    background-color: var(--bg-panel);
+    height: 74px;
+    padding: 9px 12px;
+    border-radius: 12px;
+    background: var(--panel-grad);
     border: 1px solid var(--border-hair);
     box-shadow: var(--top-sheen);
   }
@@ -411,7 +442,7 @@
     gap: 6px;
   }
   .tft-lbl {
-    font-size: 11.5px;
+    font-size: 11px;
     font-weight: 600;
     color: var(--text-secondary);
     white-space: nowrap;
@@ -420,7 +451,7 @@
     font-family: var(--font-display);
     font-variant-numeric: tabular-nums;
     font-size: 24px;
-    font-weight: 800;
+    font-weight: 700;
     line-height: 1;
     color: var(--text-primary);
     white-space: nowrap;
@@ -430,7 +461,7 @@
 
   .tft-meter {
     width: 100%;
-    height: 5px;
+    height: 3.5px;
     border-radius: 99px;
     background-color: var(--bg-panel-hi);
     overflow: hidden;
@@ -440,7 +471,7 @@
     width: 0%;
     border-radius: 99px;
     background-color: var(--accent);
-    transition: width 100ms linear;
+    transition: width 90ms linear;
   }
   .tft-fill.ok { background-color: var(--ok); }
   .tft-fill.warn { background-color: var(--warn); }
@@ -452,7 +483,7 @@
     justify-content: space-between;
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
-    font-size: 10.5px;
+    font-size: 10px;
     color: var(--text-muted);
     white-space: nowrap;
   }
@@ -467,16 +498,16 @@
   }
 
   .trip-bar {
-    height: 52px;
+    height: 50px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 10px;
     padding: 0 12px;
-    background-color: var(--bg-panel);
+    background: var(--panel-grad);
     border: 1px solid var(--border-hair);
     box-shadow: var(--top-sheen);
-    border-radius: 13px;
+    border-radius: 12px;
   }
   .trip-metrics {
     display: flex;
@@ -491,18 +522,18 @@
     white-space: nowrap;
   }
   .trip-lbl { font-size: 10px; color: var(--text-secondary); font-weight: 600; }
-  .trip-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 13px; font-weight: 700; }
+  .trip-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 12.5px; font-weight: 700; }
 
   .trip-btn {
-    height: 36px;
+    height: 34px;
     padding: 0 12px;
     flex-shrink: 0;
-    border-radius: 9px;
+    border-radius: 8px;
     background-color: var(--accent-soft);
     border: 1px solid var(--accent-border);
     color: var(--accent);
     font-family: var(--font-sans);
-    font-size: 12px;
+    font-size: 11.5px;
     font-weight: 700;
     cursor: pointer;
     white-space: nowrap;
@@ -519,10 +550,10 @@
     gap: 8px;
   }
   .esp-btn {
-    height: 48px;
+    height: 46px;
     padding: 0 12px;
-    border-radius: 13px;
-    background-color: var(--bg-panel);
+    border-radius: 12px;
+    background: var(--panel-grad);
     border: 1px solid var(--border-hair);
     box-shadow: var(--top-sheen);
     color: var(--text-primary);
@@ -531,13 +562,13 @@
     justify-content: space-between;
     gap: 6px;
     font-family: var(--font-sans);
-    font-size: 13px;
+    font-size: 12.5px;
     font-weight: 600;
     cursor: pointer;
     transition: border-color 140ms ease;
   }
   .esp-btn.active {
-    background-color: var(--accent-soft);
+    background: var(--accent-soft);
     border-color: var(--accent-border);
     color: var(--accent);
   }
@@ -547,10 +578,10 @@
     gap: 7px;
     white-space: nowrap;
   }
-  .esp-btn svg { width: 16px; height: 16px; flex-shrink: 0; }
+  .esp-btn svg { width: 15px; height: 15px; flex-shrink: 0; }
   .esp-state {
     font-family: var(--font-mono);
-    font-size: 11px;
+    font-size: 10.5px;
     color: var(--text-secondary);
     white-space: nowrap;
   }
@@ -576,7 +607,7 @@
     align-items: center;
     justify-content: center;
     gap: 3px;
-    height: 52px;
+    height: 50px;
     padding-top: 4px;
     background: transparent;
     border: none;
@@ -594,8 +625,8 @@
     content: "";
     position: absolute;
     top: 0;
-    left: 22%;
-    right: 22%;
+    left: 24%;
+    right: 24%;
     height: 2.5px;
     border-radius: 0 0 3px 3px;
     background-color: var(--crimson);
@@ -632,23 +663,43 @@
   <div class="alert-strip" id="alertStrip" role="status" aria-live="polite"></div>
 
   <main class="main-stage">
-    <div class="led-bar" id="ledBar" aria-hidden="true"></div>
+    <div class="crown-strip" id="ledBar" aria-hidden="true"></div>
 
     <section class="cluster-hero" aria-label="Đồng hồ tốc độ và vòng tua">
       <div class="dial-wrap">
-        <svg class="dial-svg" viewBox="0 0 300 236" aria-hidden="true">
-          <path id="tachBezel" fill="none" stroke="var(--bezel-ring)" stroke-width="2" stroke-linecap="round" />
-          <path id="tachTrack" fill="none" stroke="var(--track-arc)" stroke-width="18" stroke-linecap="round" />
-          <path id="tachRedlineZone" fill="none" stroke="rgba(229,25,43,0.34)" stroke-width="18" stroke-linecap="butt" />
-          <path id="tachFill" fill="none" stroke="var(--accent)" stroke-width="18" stroke-linecap="round" />
-          <path id="tachInnerRing" fill="none" stroke="var(--bezel-ring)" stroke-width="1.2" stroke-linecap="round" />
+        <svg class="dial-svg" viewBox="0 0 320 264" aria-hidden="true">
+          <defs>
+            <radialGradient id="dialWellGrad" cx="50%" cy="54%" r="54%">
+              <stop offset="0%" stop-color="var(--well-core)" />
+              <stop offset="68%" stop-color="var(--well-mid)" />
+              <stop offset="100%" stop-color="var(--well-edge)" />
+            </radialGradient>
+            <linearGradient id="bezelGrad" x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stop-color="var(--bezel-hi)" />
+              <stop offset="100%" stop-color="var(--bezel-lo)" />
+            </linearGradient>
+          </defs>
+          <path id="tachWellBg" fill="url(#dialWellGrad)" />
+          <path id="tachBezel" fill="none" stroke="url(#bezelGrad)" stroke-width="1.5" stroke-linecap="round" />
+          <path id="tachRedBorder" fill="none" stroke="var(--crimson)" stroke-opacity="0.72" stroke-width="2" stroke-linecap="butt" />
+          <g id="tachSegments"></g>
+          <path id="tachInnerRing" fill="none" stroke="var(--border-hair)" stroke-width="1" stroke-linecap="round" />
           <g id="tachTicks"></g>
-          <g id="tachNeedleGroup"><line x1="150" y1="24" x2="150" y2="5" stroke="var(--crimson)" stroke-width="4.5" stroke-linecap="round" /></g>
+          <text x="160" y="232" text-anchor="middle" fill="var(--text-muted)" font-family="JetBrains Mono, monospace" font-size="9.5" font-weight="700" letter-spacing="1.2">×1000 r/min</text>
+          <g id="tachNeedleGroup">
+            <polygon points="160,16 156.8,52 163.2,52" fill="var(--crimson)" />
+            <line x1="160" y1="20" x2="160" y2="50" stroke="#ffffff" stroke-opacity="0.75" stroke-width="1" stroke-linecap="round" />
+          </g>
         </svg>
+
         <div class="dial-center">
-          <div class="speed-val" id="valSpeed">--</div>
+          <div class="speed-val idle" id="valSpeed">--</div>
           <div class="speed-unit" id="lblSpeedUnit">KM/H</div>
-          <div class="rpm-pill" id="valRpm">-- RPM</div>
+          <div class="dial-rule" aria-hidden="true"></div>
+          <div class="rpm-readout">
+            <span class="rpm-num idle" id="valRpmNum">0</span>
+            <span class="rpm-lbl">RPM</span>
+          </div>
         </div>
       </div>
 
@@ -677,7 +728,7 @@
         <div class="tft-meter"><div class="tft-fill ok" id="barEct"></div></div>
         <div class="tft-foot">
           <span>ECT</span>
-          <span class="tft-foot-hi" id="subIat">IAT: --</span>
+          <span class="tft-foot-hi" id="subIat">IAT --</span>
         </div>
       </div>
 
@@ -689,7 +740,7 @@
         <div class="tft-meter"><div class="tft-fill ok" id="barVolt"></div></div>
         <div class="tft-foot">
           <span>ACG</span>
-          <span class="tft-foot-hi" id="subVolt">Sạc: --</span>
+          <span class="tft-foot-hi" id="subVolt">Sạc --</span>
         </div>
       </div>
 
@@ -701,7 +752,7 @@
         <div class="tft-meter"><div class="tft-fill" id="barTps"></div></div>
         <div class="tft-foot">
           <span>TPS</span>
-          <span class="tft-foot-hi" id="subLoad">Tải: --</span>
+          <span class="tft-foot-hi" id="subLoad">Tải --</span>
         </div>
       </div>
 
@@ -712,8 +763,8 @@
         </div>
         <div class="tft-meter"><div class="tft-fill" id="barMap"></div></div>
         <div class="tft-foot">
-          <span id="subTi">Ti: --</span>
-          <span class="tft-foot-hi" id="subO2">O2: --</span>
+          <span id="subTi">Ti --</span>
+          <span class="tft-foot-hi" id="subO2">O2 --</span>
         </div>
       </div>
     </section>
@@ -789,7 +840,7 @@
   const BLE_CHAR_TELE    = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
   const BLE_CHAR_CTRL    = 'aab1c2d3-e4f5-4a6b-8c7d-1e2f3a4b5c6d';
 
-  const MAX_RPM = 11000, START_DEG = -212, SWEEP_DEG = 244, CX = 150, CY = 136, R = 118;
+  const MAX_RPM = 11000, SEG_COUNT = 55, START_DEG = -215, SWEEP_DEG = 250, CX = 160, CY = 148, R_IN = 104;
 
   const state = {
     bleConnected: false, ecuConnected: false, hasReading: false,
@@ -815,38 +866,54 @@
     return `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
   }
 
-  document.getElementById('tachBezel').setAttribute('d', arcPath(START_DEG - 4, START_DEG + SWEEP_DEG + 4, R + 13));
-  document.getElementById('tachTrack').setAttribute('d', arcPath(START_DEG, START_DEG + SWEEP_DEG, R));
-  document.getElementById('tachRedlineZone').setAttribute('d', arcPath(START_DEG + (9000 / MAX_RPM) * SWEEP_DEG, START_DEG + SWEEP_DEG, R));
-  document.getElementById('tachInnerRing').setAttribute('d', arcPath(START_DEG + 4, START_DEG + SWEEP_DEG - 4, R - 23));
+  document.getElementById('tachWellBg').setAttribute('d', `${arcPath(START_DEG - 6, START_DEG + SWEEP_DEG + 6, 136)} Z`);
+  document.getElementById('tachBezel').setAttribute('d', arcPath(START_DEG - 6, START_DEG + SWEEP_DEG + 6, 136));
+  document.getElementById('tachRedBorder').setAttribute('d', arcPath(START_DEG + (9000 / MAX_RPM) * SWEEP_DEG, START_DEG + SWEEP_DEG, 132));
+  document.getElementById('tachInnerRing').setAttribute('d', arcPath(START_DEG + 2, START_DEG + SWEEP_DEG - 2, 92));
+
+  const segGroup = document.getElementById('tachSegments'), segEls = [];
+  const stepDeg = SWEEP_DEG / SEG_COUNT, gapDeg = 1.35;
+  for (let i = 0; i < SEG_COUNT; i++) {
+    const a0 = START_DEG + i * stepDeg + gapDeg / 2;
+    const a1 = START_DEG + (i + 1) * stepDeg - gapDeg / 2;
+    const rOut = 120 + (i / (SEG_COUNT - 1)) * 9.5;
+    const [p1x, p1y] = polar(a0, R_IN), [p2x, p2y] = polar(a0, rOut);
+    const [p3x, p3y] = polar(a1, rOut), [p4x, p4y] = polar(a1, R_IN);
+    const poly = document.createElementNS('http://www.w3.org/2000/svg', 'polygon');
+    poly.setAttribute('points', `${p1x.toFixed(1)},${p1y.toFixed(1)} ${p2x.toFixed(1)},${p2y.toFixed(1)} ${p3x.toFixed(1)},${p3y.toFixed(1)} ${p4x.toFixed(1)},${p4y.toFixed(1)}`);
+    const barRpm = ((i + 0.5) / SEG_COUNT) * MAX_RPM;
+    const litColor = barRpm >= 9000 ? 'var(--crimson)' : (barRpm >= 7600 ? 'var(--warn)' : (barRpm >= 5200 ? 'var(--accent)' : 'var(--seg-lit-base)'));
+    const unlitColor = barRpm >= 9000 ? 'var(--crimson-dim)' : 'var(--seg-unlit)';
+    poly.setAttribute('fill', unlitColor);
+    segGroup.appendChild(poly);
+    segEls.push({ el: poly, litColor, unlitColor, isLit: false });
+  }
 
   const ticksG = document.getElementById('tachTicks');
-  for (let i = 0; i <= 22; i++) {
-    const deg = START_DEG + (i / 22) * SWEEP_DEG;
-    const maj = i % 2 === 0;
-    const [x1, y1] = polar(deg, R - 11), [x2, y2] = polar(deg, maj ? R - 22 : R - 16);
+  for (let n = 0; n <= 11; n++) {
+    const deg = START_DEG + (n / 11) * SWEEP_DEG;
+    const [x1, y1] = polar(deg, 95), [x2, y2] = polar(deg, 102);
     const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     l.setAttribute('x1', x1.toFixed(1)); l.setAttribute('y1', y1.toFixed(1));
     l.setAttribute('x2', x2.toFixed(1)); l.setAttribute('y2', y2.toFixed(1));
-    l.setAttribute('stroke', i >= 18 ? 'var(--crimson)' : 'var(--tick-color)');
-    l.setAttribute('stroke-width', maj ? '2.2' : '1.2');
+    l.setAttribute('stroke', n >= 9 ? 'var(--crimson)' : 'var(--tick-color)');
+    l.setAttribute('stroke-width', '1.6');
     ticksG.appendChild(l);
-    if (maj) {
-      const [tx, ty] = polar(deg, R - 34);
-      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
-      t.setAttribute('x', tx.toFixed(1)); t.setAttribute('y', (ty + 4).toFixed(1));
-      t.setAttribute('text-anchor', 'middle');
-      t.setAttribute('fill', (i / 2) >= 9 ? 'var(--crimson)' : 'var(--text-secondary)');
-      t.setAttribute('font-family', 'Barlow Condensed, sans-serif');
-      t.setAttribute('font-size', '14');
-      t.setAttribute('font-weight', '800');
-      t.textContent = String(i / 2);
-      ticksG.appendChild(t);
-    }
+
+    const [tx, ty] = polar(deg, 82);
+    const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    t.setAttribute('x', tx.toFixed(1)); t.setAttribute('y', (ty + 4.5).toFixed(1));
+    t.setAttribute('text-anchor', 'middle');
+    t.setAttribute('fill', n >= 9 ? 'var(--crimson)' : 'var(--text-secondary)');
+    t.setAttribute('font-family', 'Barlow Condensed, sans-serif');
+    t.setAttribute('font-size', '14');
+    t.setAttribute('font-weight', '700');
+    t.textContent = String(n);
+    ticksG.appendChild(t);
   }
 
   const ledBar = document.getElementById('ledBar'), ledSegs = [];
-  for (let i = 0; i < 20; i++) { const d = document.createElement('div'); d.className = 'led-seg'; ledBar.appendChild(d); ledSegs.push(d); }
+  for (let i = 0; i < 12; i++) { const d = document.createElement('div'); d.className = 'crown-seg'; ledBar.appendChild(d); ledSegs.push(d); }
 
   document.getElementById('btnTheme').addEventListener('click', () => {
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
@@ -855,7 +922,7 @@
     localStorage.setItem('moto_theme', next);
     localStorage.setItem('light_mode', next === 'light' ? 'true' : 'false');
     const m = document.querySelector('meta[name="theme-color"]');
-    if (m) m.setAttribute('content', next === 'light' ? '#edf1f7' : '#05070a');
+    if (m) m.setAttribute('content', next === 'light' ? '#e8eef5' : '#040609');
   });
 
   window.setOrientPreference = (mode) => { if (mode) localStorage.setItem('moto_orient', mode); };
@@ -1067,8 +1134,7 @@
   };
 
   const elSpeed = document.getElementById('valSpeed'), elUnit = document.getElementById('lblSpeedUnit');
-  const elRpm = document.getElementById('valRpm');
-  const elTachFill = document.getElementById('tachFill'), elNeedle = document.getElementById('tachNeedleGroup');
+  const elRpmNum = document.getElementById('valRpmNum'), elNeedle = document.getElementById('tachNeedleGroup');
   const elShiftFlash = document.getElementById('shiftFlashOverlay'), elAlertStrip = document.getElementById('alertStrip');
 
   function formatMmSs(ms) {
@@ -1081,19 +1147,25 @@
     const rawRpm = (live && typeof state.rpm === 'number') ? state.rpm : 0;
     const rawSpd = (live && typeof state.speed === 'number') ? state.speed : 0;
 
-    state.dispRpm += (rawRpm - state.dispRpm) * 0.25;
-    state.dispSpeed += (rawSpd - state.dispSpeed) * 0.25;
+    state.dispRpm += (rawRpm - state.dispRpm) * 0.28;
+    state.dispSpeed += (rawSpd - state.dispSpeed) * 0.28;
     const smoothRpm = Math.max(0, Math.min(MAX_RPM, state.dispRpm));
     const frac = Math.min(1, smoothRpm / MAX_RPM);
 
-    elTachFill.setAttribute('d', arcPath(START_DEG, START_DEG + Math.max(0.5, frac * SWEEP_DEG), R));
-    const arcColor = smoothRpm >= 9000 ? 'var(--crimson)' : (smoothRpm >= 7200 ? 'var(--warn)' : (smoothRpm >= 5200 ? 'var(--ok)' : 'var(--accent)'));
-    elTachFill.setAttribute('stroke', arcColor);
+    const litBars = (live && smoothRpm > 40) ? Math.max(1, Math.round(frac * SEG_COUNT)) : 0;
+    for (let i = 0; i < SEG_COUNT; i++) {
+      const shouldLit = i < litBars;
+      if (segEls[i].isLit !== shouldLit) {
+        segEls[i].isLit = shouldLit;
+        segEls[i].el.setAttribute('fill', shouldLit ? segEls[i].litColor : segEls[i].unlitColor);
+      }
+    }
     elNeedle.setAttribute('transform', `rotate(${((START_DEG + 90) + frac * SWEEP_DEG).toFixed(1)} ${CX} ${CY})`);
 
-    const lit = live ? Math.round(frac * 20) : 0;
-    for (let i = 0; i < 20; i++) {
-      ledSegs[i].className = 'led-seg' + (i < lit ? (i >= 15 ? ' on-red' : (i >= 11 ? ' on-warn' : (i >= 6 ? ' on-accent' : ' on-ok'))) : '');
+    const shiftActive = live && smoothRpm >= 5200;
+    const crownLit = shiftActive ? Math.min(12, Math.max(1, Math.round(((smoothRpm - 5000) / (MAX_RPM - 5000)) * 12))) : 0;
+    for (let i = 0; i < 12; i++) {
+      ledSegs[i].className = 'crown-seg' + (i < crownLit ? (i >= 9 ? ' on-red' : (i >= 5 ? ' on-warn' : ' on-ok')) : '');
     }
     elShiftFlash.classList.toggle('active', live && rawRpm >= 9500 && Math.floor(now / 120) % 2 === 0);
 
@@ -1102,12 +1174,15 @@
     if (live && typeof state.speed === 'number') {
       const shown = isMph ? Math.round(state.dispSpeed * 0.621371) : Math.round(state.dispSpeed);
       elSpeed.textContent = String(shown);
+      elSpeed.classList.remove('idle');
       if (shown > state.peakSpeed) state.peakSpeed = shown;
     } else {
       elSpeed.textContent = '--';
+      elSpeed.classList.add('idle');
     }
-    elRpm.textContent = live ? `${Math.round(rawRpm).toLocaleString('en-US')} RPM` : '-- RPM';
-    elRpm.className = 'rpm-pill' + (smoothRpm >= 9000 ? ' red' : (smoothRpm >= 7200 ? ' warn' : ''));
+
+    elRpmNum.textContent = live ? Math.round(rawRpm).toLocaleString('en-US') : '--';
+    elRpmNum.className = 'rpm-num' + (!live ? ' idle' : (smoothRpm >= 9000 ? ' red' : (smoothRpm >= 7600 ? ' warn' : (smoothRpm >= 5200 ? ' cyan' : ''))));
 
     const lampEcu = document.getElementById('lampEcu'), lampEcuTxt = document.getElementById('lampEcuTxt');
     if (!live) { lampEcu.className = 'lamp'; lampEcuTxt.textContent = 'Chờ ECU'; }
