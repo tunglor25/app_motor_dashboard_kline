@@ -5,10 +5,10 @@
 
 :root {
   color-scheme: dark;
-  --bg-ground: #07090d;
-  --bg-surface: #10141d;
-  --bg-raised: #171c28;
-  --bg-inset: #0b0e15;
+  --bg-ground: #090b10;
+  --bg-surface: #131720;
+  --bg-raised: #1c2230;
+  --bg-inset: #0e1118;
   --border-hair: rgba(255, 255, 255, 0.09);
   --border-strong: rgba(255, 255, 255, 0.16);
   --text-primary: #f4f6fa;
@@ -645,8 +645,6 @@ button.row-nav:hover {
 
 .dock-item.active,
 .dock-item[aria-current="page"] {
-  background-color: var(--crimson-soft);
-  border-color: var(--crimson-border);
   color: var(--text-primary);
 }
 

@@ -1,10 +1,7 @@
 import SwiftUI
 
-// Palette read directly from the Kotlin source's ui/theme/Color.kt, which itself
-// was read from www/race.html + settings.html's :root CSS custom properties
-// (dark theme only). Do not change without checking that source first.
 extension Color {
-    /// ARGB hex initializer, e.g. 0xFF2BE7FF (alpha, red, green, blue).
+    /// ARGB hex initializer, e.g. 0xFF38BDF8 (alpha, red, green, blue).
     init(argb: UInt32) {
         let a = Double((argb >> 24) & 0xFF) / 255.0
         let r = Double((argb >> 16) & 0xFF) / 255.0
@@ -13,20 +10,16 @@ extension Color {
         self.init(.sRGB, red: r, green: g, blue: b, opacity: a)
     }
 
-    static let dashCyan = Color(argb: 0xFF2BE7FF)
-    static let dashRed = Color(argb: 0xFFFF2130)
-    static let dashAmber = Color(argb: 0xFFFFB703)
-    static let dashGreen = Color(argb: 0xFF00FF66)
-    static let dashDim = Color(argb: 0x73FFFFFF) // rgba(255,255,255,0.45)
-    static let dashBackground = Color(argb: 0xFF050608)
+    static let dashCyan = Color(argb: 0xFF38BDF8)
+    static let dashRed = Color(argb: 0xFFE61E2A)
+    static let dashAmber = Color(argb: 0xFFF59E0B)
+    static let dashGreen = Color(argb: 0xFF22C55E)
+    static let dashDim = Color(argb: 0xFF94A3B8)
+    static let dashBackground = Color(argb: 0xFF090B10)
 
-    // settings.html's --card / --card-border exactly -- cards are genuinely
-    // translucent in the source, not solid. What makes the source not read as
-    // flat is the textured background behind them plus glow/letter-spacing
-    // details, not opaque card fills -- see DashboardBackground.swift.
-    static let dashCardBackground = Color(argb: 0x0AFFFFFF) // rgba(255,255,255,0.04)
-    static let dashCardBorder = Color(argb: 0x14FFFFFF) // rgba(255,255,255,0.08)
-    static let dashSurfaceRaised = Color(argb: 0xFF1A2029) // toggle-off track, needs to read as a distinct control
+    static let dashCardBackground = Color(argb: 0xFF131720)
+    static let dashCardBorder = Color(argb: 0x14FFFFFF)
+    static let dashSurfaceRaised = Color(argb: 0xFF1C2230)
     static let dashDivider = Color(argb: 0x14FFFFFF)
-    static let dashTextSecondary = Color(argb: 0x73FFFFFF) // --text-dim: rgba(255,255,255,0.45)
+    static let dashTextSecondary = Color(argb: 0xFF94A3B8)
 }

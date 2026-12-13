@@ -231,23 +231,21 @@ fun StealthPortraitDashboardScreen(
         if (!pageLoaded) return@LaunchedEffect
 
         val r = state.reading
-        val isDemo = state.settings.demoMode
-        val bleConnected = !isDemo && state.connectionState == BleConnectionState.Connected
+        val bleConnected = state.connectionState == BleConnectionState.Connected
         val bleStateStr = when {
-            isDemo -> "DEMO"
             state.connectionState == BleConnectionState.Connected -> "ONLINE"
             state.connectionState == BleConnectionState.Scanning -> "SCANNING"
             state.connectionState == BleConnectionState.Connecting -> "CONNECTING"
             else -> "OFFLINE"
         }
-        val hasReading = !isDemo && (r.rpm != null || r.speed != null || r.battery != null || r.ect != null)
+        val hasReading = (r.rpm != null || r.speed != null || r.battery != null || r.ect != null)
 
         val json = JSONObject().apply {
             put("bleConnected", bleConnected)
             put("bleState", bleStateStr)
             put("ecuConnected", r.ecuConnected)
             put("hasReading", hasReading)
-            put("demoMode", state.settings.demoMode)
+            put("demoMode", false)
             put("isTripRecording", state.isTripRecording)
             put("bleDeviceName", state.settings.bleDeviceName)
             put("unitSpeed", state.settings.unitSpeed)
@@ -312,7 +310,7 @@ fun StealthPortraitDashboardScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF07080B)),
+            .background(Color(0xFF090B10)),
     ) {
         AndroidView(
             modifier = Modifier
@@ -324,7 +322,7 @@ fun StealthPortraitDashboardScreen(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
-                    setBackgroundColor(AndroidColor.parseColor("#07080b"))
+                    setBackgroundColor(AndroidColor.parseColor("#090b10"))
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = true

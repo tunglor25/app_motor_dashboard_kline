@@ -14,14 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Speed
-import androidx.compose.material.icons.filled.Thermostat
+import androidx.compose.material.icons.filled.Schedule
 import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -32,18 +29,18 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import vn.ab.dashnative.data.EcuReading
 import vn.ab.dashnative.data.UnitConversions
-import vn.ab.dashnative.ui.components.RacingStripe
 import vn.ab.dashnative.ui.components.ScreenHeader
 import vn.ab.dashnative.ui.components.dashboardBackground
 import vn.ab.dashnative.ui.theme.DashAmber
+import vn.ab.dashnative.ui.theme.DashBackground
 import vn.ab.dashnative.ui.theme.DashCardBackground
 import vn.ab.dashnative.ui.theme.DashCardBorder
 import vn.ab.dashnative.ui.theme.DashCyan
@@ -51,7 +48,6 @@ import vn.ab.dashnative.ui.theme.DashGreen
 import vn.ab.dashnative.ui.theme.DashRed
 import vn.ab.dashnative.ui.theme.DashTextSecondary
 import vn.ab.dashnative.ui.theme.ShareTechMono
-import vn.ab.dashnative.ui.theme.textGlow
 
 @Composable
 fun DiagnosticsScreen(
@@ -66,182 +62,193 @@ fun DiagnosticsScreen(
         modifier = modifier
             .fillMaxSize()
             .dashboardBackground()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RacingStripe()
-            ScreenHeader(title = "CHẨN ĐOÁN ECU K-LINE", onBack = onBack, modifier = Modifier.weight(1f).padding(start = 12.dp))
-            Box(
-                modifier = Modifier
-                    .background(DashCyan.copy(alpha = 0.15f), RoundedCornerShape(8.dp))
-                    .border(1.dp, DashCyan, RoundedCornerShape(8.dp))
-                    .clickable(onClick = onOpenLogs)
-                    .padding(horizontal = 12.dp, vertical = 8.dp),
-            ) {
-                Text(text = "📟 XEM LOG CHI TIẾT", color = DashCyan, fontFamily = ShareTechMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-
-        Spacer(Modifier.height(14.dp))
-
-        // K-Line & Side Stand Banner
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(DashCardBackground, RoundedCornerShape(12.dp))
-                .border(1.dp, if (reading.ecuConnected) DashGreen.copy(alpha = 0.4f) else DashAmber.copy(alpha = 0.4f), RoundedCornerShape(12.dp))
-                .padding(14.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
+                .background(DashBackground)
+                .padding(top = 8.dp, bottom = 10.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Column {
-                Text(
-                    text = if (reading.ecuConnected) "K-LINE: ĐÃ KẾT NỐI ECU HONDA (10400 BAUD)" else "K-LINE: ĐANG CHỜ PHẢN HỒI ECU (FAST INIT)",
-                    color = if (reading.ecuConnected) DashGreen else DashAmber,
-                    fontFamily = ShareTechMono,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.Bold,
-                )
-                Text(
-                    text = "Gói BLE: #${reading.packetCount} (${"%.1f".format(reading.packetHz)} Hz) · Thời gian nổ máy: ${reading.runTimeSec ?: 0}s",
-                    color = DashTextSecondary,
-                    fontFamily = ShareTechMono,
-                    fontSize = 11.sp,
-                )
-            }
+            ScreenHeader(title = "Chẩn đoán ECU", onBack = onBack, modifier = Modifier.weight(1f))
             Box(
                 modifier = Modifier
-                    .background(if (reading.sideStandDown) DashRed.copy(alpha = 0.2f) else DashGreen.copy(alpha = 0.15f), RoundedCornerShape(6.dp))
-                    .border(1.dp, if (reading.sideStandDown) DashRed else DashGreen, RoundedCornerShape(6.dp))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    .height(36.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(DashCardBackground)
+                    .border(1.dp, DashCardBorder, RoundedCornerShape(10.dp))
+                    .clickable(onClick = onOpenLogs)
+                    .padding(horizontal = 12.dp),
+                contentAlignment = Alignment.Center,
             ) {
+                Text(text = "Nhật ký", color = DashCyan, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+        ) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(DashCardBackground)
+                    .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
+                    .padding(14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Icon(
+                        imageVector = if (reading.ecuConnected) Icons.Default.CheckCircle else Icons.Default.Schedule,
+                        contentDescription = null,
+                        tint = if (reading.ecuConnected) DashGreen else DashAmber,
+                        modifier = Modifier.size(18.dp),
+                    )
+                    Text(
+                        text = if (reading.ecuConnected) "K-Line ECU đã kết nối" else "Đang chờ phản hồi ECU Honda",
+                        color = if (reading.ecuConnected) DashGreen else DashAmber,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                }
                 Text(
-                    text = if (reading.sideStandDown) "⚠ HẠ CHÂN CHỐNG" else "✓ CHÂN CHỐNG GẠT LÊN",
-                    color = if (reading.sideStandDown) DashRed else DashGreen,
+                    text = "${"%.1f".format(reading.packetHz)} Hz",
+                    color = DashTextSecondary,
                     fontFamily = ShareTechMono,
-                    fontSize = 11.sp,
-                    fontWeight = FontWeight.Bold,
+                    fontSize = 12.sp,
                 )
             }
-        }
 
-        Spacer(Modifier.height(10.dp))
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            DiagCard(
-                icon = Icons.Filled.Thermostat,
-                label = "NƯỚC LÀM MÁT (ECT)",
-                value = reading.ect?.let { UnitConversions.tempText(it, unitTemp) + UnitConversions.tempUnitLabel(unitTemp) } ?: "--",
-                sub = if ((reading.ect ?: 0) >= 105) "QUÁ NHIỆT!" else "Bình thường (<105°C)",
-                accent = if ((reading.ect ?: 0) >= 105) DashRed else DashCyan,
-                modifier = Modifier.weight(1f),
-            )
-            DiagCard(
-                icon = Icons.Filled.Thermostat,
-                label = "NHIỆT ĐỘ KHÍ NẠP (IAT)",
-                value = reading.iat?.let { UnitConversions.tempText(it, unitTemp) + UnitConversions.tempUnitLabel(unitTemp) } ?: "--",
-                sub = "Cảm biến bầu lọc gió",
-                accent = DashCyan,
-                modifier = Modifier.weight(1f),
-            )
-        }
-
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            val o2 = reading.o2Voltage
-            val afrStatus = when {
-                o2 == null -> "Chờ dữ liệu"
-                o2 < 0.35f -> "Hòa khí NGHÈO (Lean)"
-                o2 > 0.65f -> "Hòa khí ĐẬM (Rich)"
-                else -> "Tối ưu (Stoich ~14.7:1)"
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                DiagParamTile("Vòng tua", reading.rpm?.let { "$it RPM" } ?: "--", Color.White, Modifier.weight(1f))
+                DiagParamTile("Tốc độ xe", reading.speed?.let { "$it km/h" } ?: "--", Color.White, Modifier.weight(1f))
             }
-            DiagCard(
-                icon = Icons.Filled.Bolt,
-                label = "CẢM BIẾN OXY (O2)",
-                value = o2?.let { "%.2fV".format(it) } ?: "--",
-                sub = afrStatus,
-                accent = DashGreen,
-                modifier = Modifier.weight(1f),
-            )
-            DiagCard(
-                icon = Icons.Filled.Bolt,
-                label = "ĐIỆN ÁP ẮC QUY / SẠC",
-                value = reading.battery?.let { "%.2fV".format(it) } ?: "--",
-                sub = if ((reading.battery ?: 12.5f) < 11.8f) "Ắc quy yếu!" else "Mạch sạc ổn định",
-                accent = if ((reading.battery ?: 12.5f) < 11.8f) DashRed else DashAmber,
-                modifier = Modifier.weight(1f),
-            )
-        }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                DiagParamTile(
+                    "Nước mát (ECT)",
+                    reading.ect?.let { UnitConversions.tempText(it, unitTemp) + UnitConversions.tempUnitLabel(unitTemp) } ?: "--",
+                    if ((reading.ect ?: 0) >= 105) DashRed else DashGreen,
+                    Modifier.weight(1f),
+                )
+                DiagParamTile(
+                    "Khí nạp (IAT)",
+                    reading.iat?.let { UnitConversions.tempText(it, unitTemp) + UnitConversions.tempUnitLabel(unitTemp) } ?: "--",
+                    Color.White,
+                    Modifier.weight(1f),
+                )
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                DiagParamTile("Bướm ga (TPS)", reading.tps?.let { "$it%" } ?: "--", DashCyan, Modifier.weight(1f))
+                DiagParamTile("Áp suất MAP", reading.mapKpa?.let { "$it kPa" } ?: "--", Color.White, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                DiagParamTile("Ắc quy", reading.battery?.let { "${"%.2f".format(it)} V" } ?: "--", DashGreen, Modifier.weight(1f))
+                DiagParamTile("Cảm biến O2", reading.o2Voltage?.let { "${"%.2f".format(it)} V" } ?: "--", DashCyan, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                DiagParamTile("Góc đánh lửa", reading.ignitionTiming?.let { "${it}° BTDC" } ?: "--", Color.White, Modifier.weight(1f))
+                DiagParamTile("Phun xăng (Ti)", reading.injectorTi?.let { "${"%.2f".format(it / 1000.0)} ms" } ?: "--", DashCyan, Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                DiagParamTile("Hòa khí (STFT)", reading.stft?.let { "%+d%%".format(it) } ?: "--", Color.White, Modifier.weight(1f))
+                DiagParamTile(
+                    "Chân chống / Tải",
+                    reading.engineLoad?.let { (if (reading.sideStandDown) "Hạ · " else "Gạt · ") + "$it%" } ?: "--",
+                    if (reading.sideStandDown) DashAmber else DashGreen,
+                    Modifier.weight(1f),
+                )
+            }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
-            DiagCard(
-                icon = Icons.Filled.Speed,
-                label = "THỜI GIAN PHUN XĂNG (Ti)",
-                value = reading.injectorTi?.let { "%.2f ms".format(it / 1000f) } ?: "--",
-                sub = reading.injectorTi?.let { "$it µs / chu kỳ" } ?: "Kim phun PGM-FI",
-                accent = Color(0xFFFF4D94),
-                modifier = Modifier.weight(1f),
-            )
-            DiagCard(
-                icon = Icons.Filled.Speed,
-                label = "GÓC ĐÁNH LỬA SỚM (IGN)",
-                value = reading.ignitionTiming?.let { "${it}° BTDC" } ?: "--",
-                sub = "Tải động cơ: ${reading.engineLoad ?: "--"}% · TPS: ${reading.tps ?: "--"}%",
-                accent = DashAmber,
-                modifier = Modifier.weight(1f),
-            )
-        }
+            DtcCard(dtcCodes = reading.dtcCodes, onClearDtc = onClearDtc)
 
-        Spacer(Modifier.height(6.dp))
-        DtcCard(reading = reading, onClearDtc = onClearDtc)
+            if (reading.rawHex.isNotEmpty()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(DashCardBackground)
+                        .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Text("Khung dữ liệu BLE (#${reading.packetCount})", color = DashTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
+                    Text(reading.rawHex, color = DashCyan, fontFamily = ShareTechMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+
+            Spacer(Modifier.height(16.dp))
+        }
     }
 }
 
 @Composable
-private fun DtcCard(reading: EcuReading, onClearDtc: () -> Unit) {
-    val hasDtc = reading.dtcCodes.isNotEmpty()
+private fun DiagParamTile(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .height(68.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(DashCardBackground)
+            .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp),
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(text = label, color = DashTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Spacer(Modifier.height(4.dp))
+        Text(text = value, color = color, fontFamily = ShareTechMono, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+}
+
+@Composable
+private fun DtcCard(dtcCodes: List<String>, onClearDtc: () -> Unit) {
     var confirmClear by remember { mutableStateOf(false) }
+    val hasDtc = dtcCodes.isNotEmpty()
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
-            .background(DashCardBackground, RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(DashCardBackground)
             .border(1.dp, if (hasDtc) DashRed.copy(alpha = 0.4f) else DashCardBorder, RoundedCornerShape(14.dp))
-            .padding(16.dp),
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             Box(
-                modifier = Modifier.size(44.dp).background((if (hasDtc) DashRed else DashGreen).copy(alpha = 0.1f), CircleShape),
+                modifier = Modifier
+                    .size(40.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background((if (hasDtc) DashRed else DashGreen).copy(alpha = 0.14f)),
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    if (hasDtc) Icons.Filled.Warning else Icons.Filled.CheckCircle,
+                    imageVector = if (hasDtc) Icons.Default.Warning else Icons.Default.CheckCircle,
                     contentDescription = null,
                     tint = if (hasDtc) DashRed else DashGreen,
                     modifier = Modifier.size(22.dp),
                 )
             }
-            Column(modifier = Modifier.padding(start = 14.dp)) {
-                Text(text = "MÃ LỖI ĐỘNG CƠ (DTC MODE 03)", color = DashTextSecondary, fontFamily = ShareTechMono, fontSize = 11.sp, letterSpacing = 1.sp)
+            Column {
+                Text("Mã lỗi ECU (DTC)", color = DashTextSecondary, fontSize = 12.sp, fontWeight = FontWeight.Medium)
                 Text(
-                    text = if (hasDtc) reading.dtcCodes.joinToString(", ") else "Không có mã lỗi lưu trong ECU",
+                    text = if (hasDtc) dtcCodes.joinToString(", ") else "Không có mã lỗi",
                     color = if (hasDtc) DashRed else DashGreen,
-                    fontFamily = ShareTechMono,
-                    fontSize = 17.sp,
+                    fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
                 )
             }
         }
         if (hasDtc) {
-            Text(
-                text = if (confirmClear) "CHẠM LẦN NỮA ĐỂ XÁC NHẬN XÓA (MODE 04)" else "XÓA MÃ LỖI ECU (Mode 04)",
-                color = if (confirmClear) DashRed else DashCyan,
-                fontFamily = ShareTechMono,
-                fontSize = 12.sp,
-                letterSpacing = 1.sp,
-                fontWeight = FontWeight.Bold,
+            Box(
                 modifier = Modifier
-                    .padding(top = 12.dp)
+                    .fillMaxWidth()
+                    .height(42.dp)
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(DashRed.copy(alpha = if (confirmClear) 0.85f else 0.22f))
+                    .border(1.dp, DashRed.copy(alpha = 0.6f), RoundedCornerShape(10.dp))
                     .clickable {
                         if (confirmClear) {
                             onClearDtc()
@@ -250,45 +257,15 @@ private fun DtcCard(reading: EcuReading, onClearDtc: () -> Unit) {
                             confirmClear = true
                         }
                     },
-            )
-        }
-    }
-}
-
-@Composable
-private fun DiagCard(
-    icon: ImageVector,
-    label: String,
-    value: String,
-    sub: String,
-    accent: Color,
-    modifier: Modifier = Modifier,
-) {
-    Row(
-        modifier = modifier
-            .padding(vertical = 5.dp)
-            .background(DashCardBackground, RoundedCornerShape(14.dp))
-            .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
-            .padding(14.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(
-            modifier = Modifier.size(42.dp).background(accent.copy(alpha = 0.12f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(icon, contentDescription = null, tint = accent, modifier = Modifier.size(22.dp))
-        }
-        Column(modifier = Modifier.padding(start = 12.dp)) {
-            Text(text = label, color = DashTextSecondary, fontFamily = ShareTechMono, fontSize = 10.sp, letterSpacing = 1.sp)
-            Text(
-                text = value,
-                color = Color.White,
-                fontFamily = ShareTechMono,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.Bold,
-                style = TextStyle(shadow = textGlow(accent, 10f)),
-            )
-            Text(text = sub, color = DashTextSecondary, fontFamily = ShareTechMono, fontSize = 10.sp)
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = if (confirmClear) "Chạm lần nữa để xác nhận xóa" else "Xóa mã lỗi ECU (0x60 / Mode 04)",
+                    color = Color.White,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
         }
     }
 }

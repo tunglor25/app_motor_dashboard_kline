@@ -15,129 +15,114 @@ struct TripHistoryScreen: View {
     @State private var deleteConfirmId: String?
 
     var body: some View {
-        VStack(alignment: .leading) {
-            HStack {
-                RacingStripe()
-                ScreenHeader(title: "L\u{1ECA}CH S\u{1EEC} H\u{00C0}NH TR\u{00CC}NH", onBack: onBack)
-                    .padding(.leading, 12)
-            }
-
-            // Live Trip Control Banner
-            VStack(alignment: .leading, spacing: 10) {
-                HStack {
-                    Circle()
-                        .fill(isTripRecording ? Color.dashRed : Color.dashCyan)
-                        .frame(width: 10, height: 10)
-                    Text(isTripRecording ? "ĐANG GHI HÀNH TRÌNH TRỰC TIẾP" : "GHI HÀNH TRÌNH MỚI (GPS + ECU)")
-                        .foregroundColor(isTripRecording ? .dashRed : .dashCyan)
-                        .font(DashFont.shareTechMono(12))
-                        .fontWeight(.bold)
-                    Spacer()
-                    if isTripRecording {
-                        Text(String(format: "%.2f km · %@", liveStats.distanceKm, Self.formatElapsed(liveStats.elapsedMs)))
-                            .foregroundColor(.white)
-                            .font(DashFont.shareTechMono(12))
-                            .fontWeight(.bold)
-                    }
-                }
-                HStack(spacing: 10) {
-                    if isTripRecording {
-                        Button(action: {
-                            onStopTrip()
-                            Task {
-                                try? await Task.sleep(nanoseconds: 350_000_000)
-                                await reload()
-                            }
-                        }) {
-                            Text("⏹ DỪNG & LƯU HÀNH TRÌNH")
-                                .foregroundColor(.white)
-                                .font(DashFont.shareTechMono(13))
-                                .fontWeight(.bold)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(Color.dashRed)
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                        }
-                        .buttonStyle(.plain)
-
-                        Button(action: onCancelTrip) {
-                            Text("✕ HỦY")
-                                .foregroundColor(.dashTextSecondary)
-                                .font(DashFont.shareTechMono(12))
-                                .fontWeight(.bold)
-                                .padding(.horizontal, 14)
-                                .padding(.vertical, 12)
-                                .background(Color.white.opacity(0.06))
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.dashCardBorder, lineWidth: 1))
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                        }
-                        .buttonStyle(.plain)
-                    } else {
-                        Button(action: onStartTrip) {
-                            Text("▶ BẮT ĐẦU HÀNH TRÌNH MỚI")
-                                .foregroundColor(.dashCyan)
-                                .font(DashFont.shareTechMono(13))
-                                .fontWeight(.bold)
-                                .frame(maxWidth: .infinity)
-                                .padding(.vertical, 12)
-                                .background(Color.dashCyan.opacity(0.14))
-                                .overlay(RoundedRectangle(cornerRadius: 8).stroke(Color.dashCyan, lineWidth: 1))
-                                .clipShape(RoundedRectangle(cornerRadius: 8))
-                        }
-                        .buttonStyle(.plain)
-                    }
-                }
-            }
-            .padding(14)
-            .background(isTripRecording ? Color.dashRed.opacity(0.12) : Color.dashCardBackground)
-            .overlay(
-                RoundedRectangle(cornerRadius: 12)
-                    .stroke(isTripRecording ? Color.dashRed.opacity(0.6) : Color.dashCardBorder, lineWidth: 1)
-            )
-            .clipShape(RoundedRectangle(cornerRadius: 12))
-            .padding(.top, 10)
-
-            if trips.isEmpty {
-                VStack {
-                    ZStack {
-                        Circle().fill(Color.dashCardBackground)
-                        Circle().stroke(Color.dashCardBorder, lineWidth: 1)
-                        Image(systemName: "bicycle")
-                            .foregroundColor(.dashTextSecondary)
-                    }
-                    .frame(width: 64, height: 64)
-
-                    Text("Ch\u{01B0}a c\u{00F3} h\u{00E0}nh tr\u{00EC}nh n\u{00E0}o \u{0111}\u{01B0}\u{1EE3}c l\u{01B0}u.")
-                        .foregroundColor(.dashTextSecondary)
-                        .font(DashFont.shareTechMono(13))
-                        .padding(.top, 16)
-                }
-                .frame(maxWidth: .infinity)
-                .padding(.top, 60)
-            }
+        VStack(spacing: 0) {
+            ScreenHeader(title: "Lịch sử hành trình", onBack: onBack)
+                .padding(.horizontal, 16)
+                .padding(.top, 8)
+                .padding(.bottom, 12)
+                .background(Color.dashBackground)
 
             ScrollView {
-                LazyVStack {
-                    ForEach(trips) { trip in
-                        TripRow(
-                            trip: trip,
-                            confirmingDelete: deleteConfirmId == trip.id,
-                            onClick: { onOpenTrip(trip.id) },
-                            onLongPress: { deleteConfirmId = trip.id },
-                            onConfirmDelete: {
-                                Task {
-                                    await tripRepository.deleteTrip(trip.id)
-                                    deleteConfirmId = nil
-                                    await reload()
-                                }
+                VStack(alignment: .leading, spacing: 14) {
+                    VStack(alignment: .leading, spacing: 12) {
+                        HStack {
+                            Text(isTripRecording ? "Đang ghi hành trình" : "Ghi hành trình mới")
+                                .foregroundColor(isTripRecording ? .dashRed : .white)
+                                .font(.system(size: 15, weight: .semibold))
+                            Spacer()
+                            if isTripRecording {
+                                Text(String(format: "%.2f km · %@", liveStats.distanceKm, Self.formatElapsed(liveStats.elapsedMs)))
+                                    .foregroundColor(.dashTextSecondary)
+                                    .font(.system(size: 13, weight: .medium).monospacedDigit())
                             }
-                        )
+                        }
+                        HStack(spacing: 10) {
+                            if isTripRecording {
+                                Button(action: {
+                                    onStopTrip()
+                                    Task {
+                                        try? await Task.sleep(nanoseconds: 350_000_000)
+                                        await reload()
+                                    }
+                                }) {
+                                    Text("Dừng và lưu")
+                                        .foregroundColor(.white)
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 44)
+                                        .background(Color.dashRed)
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                                }
+                                .buttonStyle(.plain)
+
+                                Button(action: onCancelTrip) {
+                                    Text("Hủy")
+                                        .foregroundColor(.dashTextSecondary)
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .padding(.horizontal, 18)
+                                        .frame(height: 44)
+                                        .background(Color.dashSurfaceRaised)
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                                }
+                                .buttonStyle(.plain)
+                            } else {
+                                Button(action: onStartTrip) {
+                                    Text("Bắt đầu ghi hành trình")
+                                        .foregroundColor(.dashCyan)
+                                        .font(.system(size: 14, weight: .semibold))
+                                        .frame(maxWidth: .infinity)
+                                        .frame(height: 44)
+                                        .background(Color.dashCyan.opacity(0.14))
+                                        .overlay(RoundedRectangle(cornerRadius: 10).stroke(Color.dashCyan.opacity(0.45), lineWidth: 1))
+                                        .clipShape(RoundedRectangle(cornerRadius: 10))
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+                    .padding(14)
+                    .background(Color.dashCardBackground)
+                    .overlay(RoundedRectangle(cornerRadius: 14).stroke(isTripRecording ? Color.dashRed.opacity(0.5) : Color.dashCardBorder, lineWidth: 1))
+                    .clipShape(RoundedRectangle(cornerRadius: 14))
+
+                    if trips.isEmpty {
+                        VStack(spacing: 10) {
+                            Image(systemName: "map")
+                                .font(.system(size: 28))
+                                .foregroundColor(.dashTextSecondary)
+                            Text("Chưa có chuyến đi nào được lưu")
+                                .foregroundColor(.dashTextSecondary)
+                                .font(.system(size: 14))
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 48)
+                        .background(Color.dashCardBackground)
+                        .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.dashCardBorder, lineWidth: 1))
+                        .clipShape(RoundedRectangle(cornerRadius: 14))
+                    } else {
+                        LazyVStack(spacing: 10) {
+                            ForEach(trips) { trip in
+                                TripRow(
+                                    trip: trip,
+                                    confirmingDelete: deleteConfirmId == trip.id,
+                                    onClick: { onOpenTrip(trip.id) },
+                                    onLongPress: { deleteConfirmId = trip.id },
+                                    onConfirmDelete: {
+                                        Task {
+                                            await tripRepository.deleteTrip(trip.id)
+                                            deleteConfirmId = nil
+                                            await reload()
+                                        }
+                                    }
+                                )
+                            }
+                        }
                     }
                 }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
             }
-            .padding(.top, 16)
         }
-        .padding(16)
         .dashboardBackground()
         .task { await reload() }
     }
@@ -148,9 +133,7 @@ struct TripHistoryScreen: View {
 
     private static func formatElapsed(_ ms: Int64) -> String {
         let totalSeconds = ms / 1000
-        let m = totalSeconds / 60
-        let s = totalSeconds % 60
-        return String(format: "%02d:%02d", m, s)
+        return String(format: "%02d:%02d", totalSeconds / 60, totalSeconds % 60)
     }
 }
 
@@ -162,39 +145,36 @@ private struct TripRow: View {
     let onConfirmDelete: () -> Void
 
     var body: some View {
-        HStack {
-            HStack {
-                ZStack {
-                    Circle().fill(Color.white.opacity(0.05))
-                    Image(systemName: "location.north.line.fill")
-                        .foregroundColor(.dashCyan)
-                        .font(.system(size: 14))
-                }
-                .frame(width: 38, height: 38)
+        HStack(spacing: 12) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 10).fill(Color.dashCyan.opacity(0.14))
+                Image(systemName: "location.north.line.fill")
+                    .foregroundColor(.dashCyan)
+                    .font(.system(size: 16))
+            }
+            .frame(width: 40, height: 40)
 
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(Self.formatDate(trip.startTime))
-                        .foregroundColor(.white)
-                        .font(DashFont.shareTechMono(13))
-                    Text(String(format: "%.2f km \u{00B7} %@", trip.totalDistance, Self.formatDuration(trip.duration)))
-                        .foregroundColor(.dashTextSecondary)
-                        .font(DashFont.shareTechMono(11))
-                }
-                .padding(.leading, 12)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(Self.formatDate(trip.startTime))
+                    .foregroundColor(.white)
+                    .font(.system(size: 14, weight: .semibold))
+                Text(String(format: "%.2f km · %@", trip.totalDistance, Self.formatDuration(trip.duration)))
+                    .foregroundColor(.dashTextSecondary)
+                    .font(.system(size: 12).monospacedDigit())
             }
             Spacer()
-            Text(confirmingDelete ? "Ch\u{1EA1}m \u{0111}\u{1EC3} x\u{00F3}a" : "\(Int(trip.maxSpeedECU)) km/h max")
-                .foregroundColor(confirmingDelete ? .dashRed : .dashTextSecondary)
-                .font(DashFont.shareTechMono(12))
+            Text(confirmingDelete ? "Chạm để xóa" : "\(Int(trip.maxSpeedECU)) km/h")
+                .foregroundColor(confirmingDelete ? .dashRed : .white)
+                .font(.system(size: 13, weight: .semibold).monospacedDigit())
         }
-        .padding(16)
-        .background(confirmingDelete ? Color.dashRed.opacity(0.15) : Color.dashCardBackground)
+        .padding(.horizontal, 14)
+        .frame(height: 68)
+        .background(confirmingDelete ? Color.dashRed.opacity(0.14) : Color.dashCardBackground)
         .overlay(
-            RoundedRectangle(cornerRadius: 12)
+            RoundedRectangle(cornerRadius: 14)
                 .stroke(confirmingDelete ? Color.dashRed.opacity(0.5) : Color.dashCardBorder, lineWidth: 1)
         )
-        .clipShape(RoundedRectangle(cornerRadius: 12))
-        .padding(.vertical, 4)
+        .clipShape(RoundedRectangle(cornerRadius: 14))
         .contentShape(Rectangle())
         .onTapGesture { confirmingDelete ? onConfirmDelete() : onClick() }
         .onLongPressGesture { onLongPress() }

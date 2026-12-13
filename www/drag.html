@@ -88,9 +88,7 @@
       color: var(--text-secondary);
     }
     .action-row {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+      display: flex;
       margin-top: 14px;
     }
   </style>
@@ -103,7 +101,7 @@
     </button>
     <div class="topbar-title-wrap">
       <div class="topbar-title">Drag Race Chrono</div>
-      <div class="topbar-sub">Đo gia tốc 0–60 &amp; 0–100 km/h</div>
+      <div class="topbar-sub">Gia tốc 0–60 &amp; 0–100</div>
     </div>
   </div>
   <div class="topbar-actions">
@@ -141,8 +139,7 @@
   </section>
 
   <div class="action-row">
-    <button type="button" class="btn" id="btnResetDrag">Đặt lại đồng hồ</button>
-    <button type="button" class="btn btn-primary" id="btnSimRun">Chạy thử Demo</button>
+    <button type="button" class="btn btn-primary btn-block" id="btnResetDrag">Đặt lại đồng hồ</button>
   </div>
 
   <h2 class="section-heading">Hướng dẫn kích hoạt</h2>
@@ -213,14 +210,11 @@
 
   window.addEventListener('ecu_data', (e) => {
     const d = e.detail;
-    if (!d || d.isBooting) return;
-    if (!d.isConnected && !d.isMocking) return;
+    if (!d || d.isBooting || !d.isConnected) return;
     updateDragDisplay(Math.round(d.speed || 0), d.accelTiming);
   });
 
   document.getElementById('btnResetDrag').addEventListener('click', () => {
-    clearInterval(simTimer);
-    simTimer = null;
     if (window.ECUData && window.ECUData.accelTiming) {
       window.ECUData.accelTiming.active = false;
       window.ECUData.accelTiming.time0to60 = 0;
@@ -228,29 +222,10 @@
     }
     time60El.textContent = '--.-- s';
     time100El.textContent = '--.-- s';
-    speedEl.textContent = '0';
+    speedEl.textContent = '--';
     progEl.style.width = '0%';
-    statusEl.textContent = 'Sẵn sàng xuất phát';
-    statusEl.className = 'status-banner ready';
-  });
-
-  document.getElementById('btnSimRun').addEventListener('click', () => {
-    clearInterval(simTimer);
-    const startTs = Date.now();
-    const timing = { active: true, startTime: startTs, time0to60: 0, time0to100: 0 };
-    time60El.textContent = '--.-- s';
-    time100El.textContent = '--.-- s';
-    simTimer = setInterval(() => {
-      const sec = (Date.now() - startTs) / 1000;
-      const spd = Math.min(104, Math.round(sec * 16.5));
-      if (spd >= 60 && timing.time0to60 === 0) timing.time0to60 = sec;
-      if (spd >= 100 && timing.time0to100 === 0) {
-        timing.time0to100 = sec;
-        timing.active = false;
-        clearInterval(simTimer);
-      }
-      updateDragDisplay(spd, timing);
-    }, 60);
+    statusEl.textContent = 'Chờ dữ liệu tốc độ';
+    statusEl.className = 'status-banner';
   });
 </script>
 </body>

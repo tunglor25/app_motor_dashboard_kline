@@ -3,98 +3,82 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-<meta name="theme-color" content="#07090d">
+<meta name="theme-color" content="#090b10">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="manifest" href="manifest.json">
 <title>Air Blade 125 · Cockpit Ngang</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
 <script>
   (function () {
     const saved = localStorage.getItem('moto_theme');
     const isLight = saved ? saved === 'light' : localStorage.getItem('light_mode') === 'true';
     document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
     if (isLight) document.documentElement.classList.add('light-theme');
+    localStorage.setItem('demo_mode', 'false');
   })();
 </script>
 <style>
   :root {
     color-scheme: dark;
-    --bg-ground: #07090d;
-    --bg-surface: #10141d;
-    --bg-raised: #171c28;
-    --bg-inset: #0b0e15;
-    --border-hair: rgba(255, 255, 255, 0.09);
+    --bg-ground: #090b10;
+    --bg-surface: #131720;
+    --bg-raised: #1c2230;
+    --bg-inset: #0e1118;
+    --border-hair: rgba(255, 255, 255, 0.08);
     --border-strong: rgba(255, 255, 255, 0.16);
-    --text-primary: #f4f6fa;
+    --text-primary: #f8fafc;
     --text-secondary: #94a3b8;
     --text-muted: #64748b;
-
     --crimson: #e61e2a;
-    --crimson-soft: rgba(230, 30, 42, 0.16);
-    --crimson-border: rgba(230, 30, 42, 0.48);
-
+    --crimson-soft: rgba(230, 30, 42, 0.15);
+    --crimson-border: rgba(230, 30, 42, 0.45);
     --accent: #38bdf8;
     --accent-soft: rgba(56, 189, 248, 0.14);
-    --accent-border: rgba(56, 189, 248, 0.45);
-
+    --accent-border: rgba(56, 189, 248, 0.42);
     --ok: #22c55e;
     --ok-soft: rgba(34, 197, 94, 0.14);
-    --ok-border: rgba(34, 197, 94, 0.45);
-
+    --ok-border: rgba(34, 197, 94, 0.42);
     --warn: #f59e0b;
     --warn-soft: rgba(245, 158, 11, 0.15);
-    --warn-border: rgba(245, 158, 11, 0.45);
-
-    --track-arc: rgba(255, 255, 255, 0.10);
-    --tick-color: rgba(255, 255, 255, 0.36);
-
-    --font-display: 'Chakra Petch', 'Rajdhani', system-ui, sans-serif;
+    --warn-border: rgba(245, 158, 11, 0.42);
+    --track-arc: rgba(255, 255, 255, 0.09);
+    --tick-color: rgba(255, 255, 255, 0.34);
+    --font-display: 'Chakra Petch', system-ui, sans-serif;
     --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
   }
 
   :root[data-theme="light"] {
     color-scheme: light;
-    --bg-ground: #eef2f7;
+    --bg-ground: #f1f5f9;
     --bg-surface: #ffffff;
     --bg-raised: #e2e8f0;
-    --bg-inset: #f4f7fa;
-    --border-hair: rgba(15, 23, 42, 0.13);
-    --border-strong: rgba(15, 23, 42, 0.24);
-    --text-primary: #0b111c;
+    --bg-inset: #f8fafc;
+    --border-hair: rgba(15, 23, 42, 0.11);
+    --border-strong: rgba(15, 23, 42, 0.22);
+    --text-primary: #0f172a;
     --text-secondary: #475569;
     --text-muted: #64748b;
-
-    --crimson: #c8101c;
-    --crimson-soft: rgba(200, 16, 28, 0.11);
-    --crimson-border: rgba(200, 16, 28, 0.45);
-
+    --crimson: #dc2626;
+    --crimson-soft: rgba(220, 38, 38, 0.10);
+    --crimson-border: rgba(220, 38, 38, 0.40);
     --accent: #0284c7;
-    --accent-soft: rgba(2, 132, 199, 0.12);
-    --accent-border: rgba(2, 132, 199, 0.45);
-
-    --ok: #15803d;
-    --ok-soft: rgba(21, 128, 61, 0.12);
-    --ok-border: rgba(21, 128, 61, 0.42);
-
-    --warn: #b45309;
-    --warn-soft: rgba(180, 83, 9, 0.12);
-    --warn-border: rgba(180, 83, 9, 0.45);
-
-    --track-arc: rgba(15, 23, 42, 0.12);
-    --tick-color: rgba(15, 23, 42, 0.42);
+    --accent-soft: rgba(2, 132, 199, 0.10);
+    --accent-border: rgba(2, 132, 199, 0.40);
+    --ok: #16a34a;
+    --ok-soft: rgba(22, 163, 74, 0.11);
+    --ok-border: rgba(22, 163, 74, 0.40);
+    --warn: #d97706;
+    --warn-soft: rgba(217, 119, 6, 0.11);
+    --warn-border: rgba(217, 119, 6, 0.40);
+    --track-arc: rgba(15, 23, 42, 0.11);
+    --tick-color: rgba(15, 23, 42, 0.38);
   }
 
-  *, *::before, *::after {
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
-    -webkit-tap-highlight-color: transparent;
-  }
-
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
   html, body {
     width: 100%;
     min-height: 100dvh;
@@ -105,18 +89,12 @@
     -webkit-font-smoothing: antialiased;
     overflow-x: hidden;
   }
-
   button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
   .shift-flash {
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 95;
-    border: 4px solid var(--crimson);
-    background-color: rgba(230, 30, 42, 0.12);
-    opacity: 0;
-    transition: opacity 90ms ease;
+    position: fixed; inset: 0; pointer-events: none; z-index: 95;
+    border: 4px solid var(--crimson); background-color: rgba(230, 30, 42, 0.10);
+    opacity: 0; transition: opacity 90ms ease;
   }
   .shift-flash.active { opacity: 1; }
 
@@ -124,328 +102,131 @@
     display: flex;
     flex-direction: column;
     min-height: 100dvh;
-    padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
-    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+    gap: 10px;
   }
 
-  /* ================= TOP SLIM RAIL ================= */
   .top-rail {
+    height: 44px;
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 8px;
-    padding: 4px 6px;
+    gap: 10px;
+    padding: 0 10px;
     border-radius: 12px;
     background-color: var(--bg-surface);
     border: 1px solid var(--border-hair);
     flex-shrink: 0;
   }
-
-  .rail-left {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    min-width: 0;
-  }
-  .brand-title {
-    font-family: var(--font-display);
-    font-size: 15px;
-    font-weight: 700;
-    white-space: nowrap;
-  }
+  .rail-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .brand-title { font-family: var(--font-display); font-size: 15px; font-weight: 700; white-space: nowrap; }
   .brand-title b { color: var(--crimson); }
 
-  .ble-btn {
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    min-height: 36px;
-    padding: 4px 10px;
-    border-radius: 99px;
-    background-color: var(--bg-raised);
-    border: 1px solid var(--border-hair);
-    color: var(--text-secondary);
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  .ble-pill {
+    display: inline-flex; align-items: center; gap: 5px; height: 30px; padding: 0 10px; border-radius: 99px;
+    background-color: var(--bg-raised); border: 1px solid var(--border-hair);
+    color: var(--text-secondary); font-family: var(--font-mono); font-size: 11px; font-weight: 700; cursor: pointer; white-space: nowrap;
   }
-  .ble-btn.ok { background-color: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
-  .ble-btn.warn { background-color: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
-  .ble-btn.info { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-  .ble-btn svg { width: 13px; height: 13px; }
+  .ble-pill.ok { background-color: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+  .ble-pill.warn { background-color: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+  .ble-pill svg { width: 13px; height: 13px; }
 
-  .alert-inline {
-    display: none;
-    align-items: center;
-    gap: 6px;
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--crimson);
-    background-color: var(--crimson-soft);
-    border: 1px solid var(--crimson-border);
-    padding: 4px 9px;
-    border-radius: 99px;
-    white-space: nowrap;
-  }
-  .alert-inline.visible { display: inline-flex; }
-
-  .rail-right {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    flex-shrink: 0;
-  }
-
+  .rail-right { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
   .nav-pill {
-    min-height: 36px;
-    padding: 5px 10px;
-    border-radius: 9px;
-    background-color: var(--bg-raised);
-    border: 1px solid var(--border-hair);
-    color: var(--text-primary);
-    font-family: var(--font-sans);
-    font-size: 12px;
-    font-weight: 600;
-    cursor: pointer;
-    white-space: nowrap;
-    transition: background-color 140ms ease, border-color 140ms ease;
+    height: 32px; padding: 0 10px; border-radius: 8px;
+    background-color: var(--bg-raised); border: 1px solid var(--border-hair);
+    color: var(--text-primary); font-size: 12px; font-weight: 600; cursor: pointer; white-space: nowrap;
   }
-
   .tool-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 38px;
-    min-height: 38px;
-    border-radius: 9px;
-    background-color: var(--bg-raised);
-    border: 1px solid var(--border-hair);
-    color: var(--text-primary);
-    cursor: pointer;
-    transition: background-color 140ms ease, border-color 140ms ease;
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 34px; height: 34px; border-radius: 8px;
+    background-color: var(--bg-raised); border: 1px solid var(--border-hair);
+    color: var(--text-primary); cursor: pointer;
   }
-  .tool-btn.active { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-  .tool-btn svg { width: 17px; height: 17px; }
+  .tool-btn svg { width: 16px; height: 16px; }
 
-  /* ================= 3-COLUMN COCKPIT BODY ================= */
   .cockpit-grid {
     flex: 1;
     display: grid;
-    grid-template-columns: minmax(175px, 1.05fr) minmax(240px, 1.5fr) minmax(185px, 1.1fr);
-    gap: 10px;
-    min-height: 0;
-    align-items: stretch;
+    grid-template-columns: minmax(190px, 1.05fr) minmax(250px, 1.45fr) minmax(190px, 1.05fr);
+    gap: 12px;
+    align-items: center;
   }
-
   @media (max-width: 680px) {
-    .cockpit-grid {
-      grid-template-columns: 1fr;
-    }
+    .cockpit-grid { grid-template-columns: 1fr; }
     .rail-nav-group { display: none; }
   }
 
-  .wing-col {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    min-width: 0;
+  .wing-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .sensor-sheet {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr));
+    background-color: var(--bg-surface); border: 1px solid var(--border-hair); border-radius: 12px; overflow: hidden;
   }
-
-  .sensor-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
+  .sensor-cell {
+    height: 62px; padding: 8px 10px; display: flex; flex-direction: column; justify-content: space-between;
+    border-right: 1px solid var(--border-hair); border-bottom: 1px solid var(--border-hair);
   }
-
-  .sensor-card {
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-hair);
-    border-radius: 12px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 2px;
-  }
-  .sensor-card.warn { background-color: var(--warn-soft); border-color: var(--warn-border); }
-  .sensor-card.err { background-color: var(--crimson-soft); border-color: var(--crimson-border); }
+  .sensor-cell:nth-child(2n) { border-right: none; }
+  .sensor-cell:nth-last-child(-n+2) { border-bottom: none; }
   .sensor-lbl { font-size: 11px; color: var(--text-secondary); font-weight: 600; }
   .sensor-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; }
-  .sensor-sub { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 10px; color: var(--text-secondary); }
+  .sensor-sub { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 10px; color: var(--text-muted); }
 
   .bar-panel {
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-hair);
-    border-radius: 12px;
-    padding: 8px 10px;
-    display: flex;
-    flex-direction: column;
-    gap: 6px;
+    background-color: var(--bg-surface); border: 1px solid var(--border-hair); border-radius: 12px;
+    padding: 8px 10px; display: flex; flex-direction: column; gap: 6px;
   }
-  .bar-row {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-family: var(--font-mono);
-    font-size: 11px;
-    font-weight: 700;
-  }
-  .bar-lbl { width: 36px; color: var(--text-secondary); }
-  .bar-track {
-    flex: 1;
-    height: 8px;
-    border-radius: 99px;
-    background-color: var(--bg-inset);
-    border: 1px solid var(--border-hair);
-    overflow: hidden;
-  }
+  .bar-row { display: flex; align-items: center; gap: 8px; font-family: var(--font-mono); font-size: 11px; font-weight: 700; }
+  .bar-lbl { width: 34px; color: var(--text-secondary); }
+  .bar-track { flex: 1; height: 7px; border-radius: 99px; background-color: var(--bg-inset); overflow: hidden; }
   .bar-fill { height: 100%; width: 0%; background-color: var(--accent); transition: width 70ms linear; }
   .bar-fill.load { background-color: var(--ok); }
-  .bar-num { width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+  .bar-num { width: 32px; text-align: right; font-variant-numeric: tabular-nums; }
 
-  /* Center Instrument Stage */
   .center-stage {
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-hair);
-    border-radius: 16px;
-    padding: 8px 12px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    align-items: center;
-    gap: 10px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
   }
+  .led-bar { width: 100%; max-width: 280px; display: grid; grid-template-columns: repeat(16, minmax(0, 1fr)); gap: 3px; }
+  .led-seg { height: 5px; border-radius: 99px; background-color: var(--bg-raised); }
+  .led-seg.on-ok { background-color: var(--ok); }
+  .led-seg.on-accent { background-color: var(--accent); }
+  .led-seg.on-warn { background-color: var(--warn); }
+  .led-seg.on-red { background-color: var(--crimson); }
 
-  .led-bar {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(16, minmax(0, 1fr));
-    gap: 3px;
-  }
-  .led-seg {
-    height: 7px;
-    border-radius: 3px;
-    background-color: var(--bg-raised);
-    border: 1px solid var(--border-hair);
-  }
-  .led-seg.on-ok { background-color: var(--ok); border-color: var(--ok); }
-  .led-seg.on-accent { background-color: var(--accent); border-color: var(--accent); }
-  .led-seg.on-warn { background-color: var(--warn); border-color: var(--warn); }
-  .led-seg.on-red { background-color: var(--crimson); border-color: var(--crimson); }
-
-  .dial-box {
-    position: relative;
-    width: 100%;
-    max-width: 280px;
-    aspect-ratio: 1.25 / 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
+  .dial-box { position: relative; width: 100%; max-width: 260px; aspect-ratio: 1.25 / 1; display: flex; align-items: center; justify-content: center; }
   .dial-svg { width: 100%; height: 100%; display: block; overflow: visible; }
-  .dial-center {
-    position: absolute;
-    inset: 0;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    padding-top: 12px;
-    pointer-events: none;
-  }
-  .speed-num {
-    font-family: var(--font-display);
-    font-variant-numeric: tabular-nums;
-    font-size: clamp(46px, 7vw, 66px);
-    font-weight: 700;
-    line-height: 0.92;
-  }
-  .speed-unit { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+  .dial-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; padding-top: 16px; pointer-events: none; }
+  .speed-num { font-family: var(--font-display); font-variant-numeric: tabular-nums; font-size: clamp(48px, 7vw, 64px); font-weight: 700; line-height: 0.92; }
+  .speed-unit { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--text-secondary); margin-top: 2px; }
   .rpm-num { margin-top: 4px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; color: var(--accent); }
   .state-chip {
-    margin-top: 4px;
-    padding: 3px 10px;
-    border-radius: 99px;
-    background-color: var(--bg-raised);
-    border: 1px solid var(--border-hair);
-    font-size: 11px;
-    font-weight: 700;
-    color: var(--text-secondary);
+    padding: 3px 12px; border-radius: 99px; background-color: var(--bg-surface); border: 1px solid var(--border-hair);
+    font-size: 11px; font-weight: 600; color: var(--text-secondary);
   }
   .state-chip.ok { background-color: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
   .state-chip.warn { background-color: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
   .state-chip.err { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
-  .state-chip.info { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
 
-  /* Right Wing Controls & Trip */
   .trip-box {
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-hair);
-    border-radius: 12px;
-    padding: 8px 10px;
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 8px;
+    height: 52px; padding: 0 10px; border-radius: 12px;
+    background-color: var(--bg-surface); border: 1px solid var(--border-hair);
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
   }
-  .trip-meta { display: flex; flex-direction: column; gap: 2px; }
-  .trip-dist { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; }
+  .trip-meta { display: flex; flex-direction: column; gap: 1px; }
+  .trip-dist { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; }
   .trip-sub { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 11px; color: var(--text-secondary); }
-  .trip-btn {
-    min-height: 40px;
-    padding: 6px 12px;
-    border-radius: 9px;
-    background-color: var(--bg-raised);
-    border: 1px solid var(--border-strong);
-    color: var(--text-primary);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-  }
+  .trip-btn { height: 34px; padding: 0 12px; border-radius: 8px; background-color: var(--bg-raised); border: 1px solid var(--border-strong); color: var(--text-primary); font-size: 12px; font-weight: 700; cursor: pointer; }
   .trip-btn.recording { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
 
-  .ctrl-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 6px;
-  }
+  .ctrl-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .ctrl-btn {
-    min-height: 44px;
-    padding: 6px 8px;
-    border-radius: 10px;
-    background-color: var(--bg-surface);
-    border: 1px solid var(--border-hair);
-    color: var(--text-primary);
-    font-size: 12px;
-    font-weight: 700;
-    cursor: pointer;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 2px;
+    height: 46px; padding: 0 10px; border-radius: 11px;
+    background-color: var(--bg-surface); border: 1px solid var(--border-hair); color: var(--text-primary);
+    font-size: 12px; font-weight: 600; cursor: pointer;
+    display: flex; align-items: center; justify-content: space-between; gap: 6px;
   }
   .ctrl-btn.active { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
-  .ctrl-btn.crimson { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
   .ctrl-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); }
-
-  .throttle-btn {
-    display: none;
-    width: 100%;
-    min-height: 44px;
-    border-radius: 10px;
-    background-color: var(--crimson-soft);
-    border: 1px solid var(--crimson-border);
-    color: var(--crimson);
-    font-family: var(--font-display);
-    font-size: 13px;
-    font-weight: 700;
-    cursor: pointer;
-  }
-  .throttle-btn.visible { display: block; }
-  .throttle-btn.pressed { background-color: var(--crimson); color: #ffffff; }
 
   @media (prefers-reduced-motion: reduce) {
     *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
@@ -458,26 +239,22 @@
 <div class="land-shell">
   <header class="top-rail">
     <div class="rail-left">
-      <div class="brand-title">AB<b>125</b> TFT</div>
-      <button type="button" class="ble-btn" id="btnBleConnect">
+      <div class="brand-title">Air Blade <b>125</b></div>
+      <button type="button" class="ble-pill" id="btnBleConnect">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>
-        <span id="bleStatusTxt">OFFLINE</span>
+        <span id="bleStatusTxt">Chưa kết nối</span>
       </button>
-      <div class="alert-inline" id="alertInline"></div>
     </div>
 
     <div class="rail-right">
       <div class="rail-nav-group">
         <button type="button" class="nav-pill" data-nav="diagnostics">Chẩn đoán</button>
-        <button type="button" class="nav-pill" data-nav="drag">Drag</button>
+        <button type="button" class="nav-pill" data-nav="drag">Gia tốc</button>
         <button type="button" class="nav-pill" data-nav="trips">Hành trình</button>
-        <button type="button" class="nav-pill" data-nav="settings">ESP32</button>
+        <button type="button" class="nav-pill" data-nav="settings">Cài đặt</button>
       </div>
       <button type="button" class="tool-btn" id="btnTheme" aria-label="Đổi giao diện Ngày hoặc Đêm" title="Ngày / Đêm">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
-      </button>
-      <button type="button" class="tool-btn" id="btnAudio" aria-label="Tiếng pô giả lập" aria-pressed="false" title="Tiếng pô">
-        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
       </button>
       <button type="button" class="tool-btn" id="btnOrient" aria-label="Chuyển màn hình dọc" title="Xoay dọc">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 18h.01"/></svg>
@@ -486,88 +263,53 @@
   </header>
 
   <main class="cockpit-grid">
-    <!-- LEFT WING -->
-    <section class="wing-col" aria-label="Cảm biến nhiệt độ và nạp">
-      <div class="sensor-grid">
-        <div class="sensor-card" id="cellEct">
-          <span class="sensor-lbl">Nước mát ECT</span>
-          <span class="sensor-val" id="valEct">--</span>
-          <span class="sensor-sub" id="subIat">IAT: --</span>
-        </div>
-        <div class="sensor-card" id="cellVolt">
-          <span class="sensor-lbl">Ắc quy Volt</span>
-          <span class="sensor-val" id="valVolt">--</span>
-          <span class="sensor-sub" id="subStand">Chống: --</span>
-        </div>
-        <div class="sensor-card">
-          <span class="sensor-lbl">Áp suất MAP</span>
-          <span class="sensor-val" id="valMap">--</span>
-          <span class="sensor-sub" id="subBaro">Baro: --</span>
-        </div>
-        <div class="sensor-card">
-          <span class="sensor-lbl">STFT / O2</span>
-          <span class="sensor-val" id="valStft">--</span>
-          <span class="sensor-sub" id="subO2">O2: --</span>
-        </div>
+    <section class="wing-col" aria-label="Cảm biến động cơ">
+      <div class="sensor-sheet">
+        <div class="sensor-cell"><span class="sensor-lbl">Nước mát</span><span class="sensor-val" id="valEct">--</span><span class="sensor-sub" id="subIat">IAT: --</span></div>
+        <div class="sensor-cell"><span class="sensor-lbl">Ắc quy</span><span class="sensor-val" id="valVolt">--</span><span class="sensor-sub" id="subStand">Chống: --</span></div>
+        <div class="sensor-cell"><span class="sensor-lbl">Áp suất MAP</span><span class="sensor-val" id="valMap">--</span><span class="sensor-sub" id="subBaro">Baro: --</span></div>
+        <div class="sensor-cell"><span class="sensor-lbl">Hòa khí</span><span class="sensor-val" id="valStft">--</span><span class="sensor-sub" id="subO2">O2: --</span></div>
       </div>
-
       <div class="bar-panel">
         <div class="bar-row"><span class="bar-lbl">TPS</span><div class="bar-track"><div class="bar-fill" id="tpsBarFill"></div></div><span class="bar-num" id="tpsSideVal">--</span></div>
         <div class="bar-row"><span class="bar-lbl">LOAD</span><div class="bar-track"><div class="bar-fill load" id="loadBarFill"></div></div><span class="bar-num" id="loadSideVal">--</span></div>
       </div>
     </section>
 
-    <!-- CENTER STAGE -->
     <section class="center-stage" aria-label="Đồng hồ trung tâm">
       <div class="led-bar" id="ledBar" aria-hidden="true"></div>
       <div class="dial-box">
         <svg class="dial-svg" viewBox="0 0 260 208" aria-hidden="true">
-          <path id="tachTrack" fill="none" stroke="var(--track-arc)" stroke-width="14" stroke-linecap="round" />
-          <path id="tachRedlineZone" fill="none" stroke="rgba(230,30,42,0.32)" stroke-width="14" stroke-linecap="butt" />
-          <path id="tachFill" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" />
+          <path id="tachTrack" fill="none" stroke="var(--track-arc)" stroke-width="13" stroke-linecap="round" />
+          <path id="tachRedlineZone" fill="none" stroke="rgba(230,30,42,0.30)" stroke-width="13" stroke-linecap="butt" />
+          <path id="tachFill" fill="none" stroke="var(--accent)" stroke-width="13" stroke-linecap="round" />
           <g id="tachTicks"></g>
-          <g id="tachNeedleGroup"><line x1="130" y1="26" x2="130" y2="8" stroke="var(--crimson)" stroke-width="4" stroke-linecap="round" /></g>
+          <g id="tachNeedleGroup"><line x1="130" y1="28" x2="130" y2="11" stroke="var(--crimson)" stroke-width="4" stroke-linecap="round" /></g>
         </svg>
         <div class="dial-center">
           <div class="speed-num" id="valSpeed">--</div>
           <div class="speed-unit" id="lblSpeedUnit">km/h</div>
           <div class="rpm-num" id="valRpm">-- RPM</div>
-          <div class="state-chip" id="stateChip">Chờ kết nối</div>
         </div>
       </div>
+      <div class="state-chip" id="stateChip">Chờ kết nối ECU</div>
     </section>
 
-    <!-- RIGHT WING -->
     <section class="wing-col" aria-label="Phun xăng và điều khiển ESP32">
-      <div class="sensor-grid">
-        <div class="sensor-card">
-          <span class="sensor-lbl">Phun xăng Ti</span>
-          <span class="sensor-val" id="valTi">--</span>
-          <span class="sensor-sub" id="subIgn">Ign: --</span>
-        </div>
-        <div class="sensor-card">
-          <span class="sensor-lbl">Đỉnh tốc / FW</span>
-          <span class="sensor-val" id="tripMaxVal">--</span>
-          <span class="sensor-sub" id="fwTag">FW --</span>
-        </div>
+      <div class="sensor-sheet">
+        <div class="sensor-cell"><span class="sensor-lbl">Phun Ti</span><span class="sensor-val" id="valTi">--</span><span class="sensor-sub" id="subIgn">Ign: --</span></div>
+        <div class="sensor-cell"><span class="sensor-lbl">Đỉnh tốc</span><span class="sensor-val" id="tripMaxVal">--</span><span class="sensor-sub" id="fwTag">ESP32 v3</span></div>
       </div>
 
       <div class="trip-box">
-        <div class="trip-meta">
-          <span class="trip-dist" id="tripDistVal">0.00 km</span>
-          <span class="trip-sub" id="tripTimeVal">00:00</span>
-        </div>
+        <div class="trip-meta"><span class="trip-dist" id="tripDistVal">0.00 km</span><span class="trip-sub" id="tripTimeVal">00:00</span></div>
         <button type="button" class="trip-btn" id="btnTripToggle">Ghi Trip</button>
       </div>
 
       <div class="ctrl-grid">
-        <button type="button" class="ctrl-btn crimson" id="btnC4">Còi C4<span class="ctrl-sub">Phát loa</span></button>
-        <button type="button" class="ctrl-btn" id="btnStealth">Stealth<span class="ctrl-sub" id="subStealth">Tắt</span></button>
-        <button type="button" class="ctrl-btn" id="btnDsp">DSP EQ<span class="ctrl-sub" id="subDsp">Xuyên cốp</span></button>
-        <button type="button" class="ctrl-btn" id="btnDemo">Demo<span class="ctrl-sub" id="subDemo">Tắt</span></button>
+        <button type="button" class="ctrl-btn" id="btnStealth"><span>Im lặng</span><span class="ctrl-sub" id="subStealth">Tắt</span></button>
+        <button type="button" class="ctrl-btn" id="btnDsp"><span>DSP</span><span class="ctrl-sub" id="subDsp">Xuyên cốp</span></button>
       </div>
-
-      <button type="button" class="throttle-btn" id="btnTestThrottle">GIỮ ĐỂ VẶN GA (DEMO)</button>
     </section>
   </main>
 </div>
@@ -576,28 +318,23 @@
 (function () {
   if (!window.AndroidDash) {
     ['js/data_engine.js', 'js/ble_manager.js', 'js/trip_tracker.js'].forEach((src) => {
-      const s = document.createElement('script');
-      s.src = src;
-      s.defer = true;
-      s.onerror = () => {};
-      document.head.appendChild(s);
+      const s = document.createElement('script'); s.src = src; s.defer = true; s.onerror = () => {}; document.head.appendChild(s);
     });
   }
 
   localStorage.setItem('moto_orient', 'landscape');
-  const DSP_NAMES = ['Xuyên cốp', 'Trong trẻo', 'Êm đêm', 'Raw Bypass'];
+  const DSP_NAMES = ['Xuyên cốp', 'Trong trẻo', 'Êm đêm', 'Âm gốc'];
   const MAX_RPM = 11000, START_DEG = -210, SWEEP_DEG = 240, CX = 130, CY = 116, R = 100;
 
   const state = {
-    bleConnected: false, ecuConnected: false, hasReading: false, demoMode: false, demoHeld: false, demoStartTs: 0,
-    audioEnabled: false, stealthMode: false, dspProfile: 0, fwVersion: 0, honda72Mode: false,
+    bleConnected: false, ecuConnected: false, hasReading: false,
+    stealthMode: false, dspProfile: 0, fwVersion: 0,
     unitSpeed: localStorage.getItem('unit_speed') || 'kmh',
     unitTemp: localStorage.getItem('unit_temp') || 'c',
     rpm: null, dispRpm: 0, speed: null, dispSpeed: 0, ect: null, iat: null, tps: null,
     mapKpa: null, baroKpa: null, volt: null, o2: null, stft: null, engineLoad: null,
     ignitionTiming: null, injectorTi: null, sideStandDown: false, idlingStopActive: false,
-    dtcPresent: false, dtcCount: 0, lowBatt: false, chargeFault: false, coldEngine: false, overheat: false,
-    isTripRecording: false, tripKm: 0, liveTripElapsedMs: 0, tripMaxSpeed: 0, peakSpeed: 0
+    dtcPresent: false, overheat: false, isTripRecording: false, tripKm: 0, liveTripElapsedMs: 0, tripMaxSpeed: 0
   };
 
   function polar(deg, r) { const rad = (deg * Math.PI) / 180; return [CX + r * Math.cos(rad), CY + r * Math.sin(rad)]; }
@@ -612,8 +349,7 @@
 
   const ticksG = document.getElementById('tachTicks');
   for (let i = 0; i <= 22; i++) {
-    const deg = START_DEG + (i / 22) * SWEEP_DEG;
-    const maj = i % 2 === 0;
+    const deg = START_DEG + (i / 22) * SWEEP_DEG, maj = i % 2 === 0;
     const [x1, y1] = polar(deg, R - 10), [x2, y2] = polar(deg, maj ? R - 19 : R - 14);
     const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
     l.setAttribute('x1', x1.toFixed(1)); l.setAttribute('y1', y1.toFixed(1));
@@ -628,8 +364,7 @@
       t.setAttribute('text-anchor', 'middle');
       t.setAttribute('fill', (i / 2) >= 9 ? 'var(--crimson)' : 'var(--text-secondary)');
       t.setAttribute('font-family', 'JetBrains Mono, monospace');
-      t.setAttribute('font-size', '10');
-      t.setAttribute('font-weight', '700');
+      t.setAttribute('font-size', '10'); t.setAttribute('font-weight', '700');
       t.textContent = String(i / 2);
       ticksG.appendChild(t);
     }
@@ -642,8 +377,7 @@
     const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
     document.documentElement.dataset.theme = next;
     document.documentElement.classList.toggle('light-theme', next === 'light');
-    localStorage.setItem('moto_theme', next);
-    localStorage.setItem('light_mode', next === 'light' ? 'true' : 'false');
+    localStorage.setItem('moto_theme', next); localStorage.setItem('light_mode', next === 'light' ? 'true' : 'false');
   });
 
   window.setOrientPreference = (mode) => { if (mode) localStorage.setItem('moto_orient', mode); };
@@ -667,37 +401,15 @@
     });
   });
 
-  let audioCtx = null, osc1 = null, osc2 = null, lp = null, gain = null;
-  function initAudio() {
-    if (audioCtx) return;
-    const AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    audioCtx = new AC(); osc1 = audioCtx.createOscillator(); osc2 = audioCtx.createOscillator();
-    lp = audioCtx.createBiquadFilter(); gain = audioCtx.createGain();
-    osc1.type = 'sawtooth'; osc2.type = 'triangle'; lp.type = 'lowpass'; gain.gain.value = 0;
-    osc1.connect(lp); osc2.connect(lp); lp.connect(gain); gain.connect(audioCtx.destination);
-    osc1.start(); osc2.start();
-  }
-  document.getElementById('btnAudio').addEventListener('click', () => {
-    initAudio();
-    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-    state.audioEnabled = !state.audioEnabled;
-    document.getElementById('btnAudio').classList.toggle('active', state.audioEnabled);
-  });
-
   async function writeControl(bytes) {
     if (window.BLEManager && window.BLEManager.sendControlCommand) {
       try { if (await window.BLEManager.sendControlCommand(bytes)) return true; } catch (e) {}
     }
     return false;
   }
-
   document.getElementById('btnBleConnect').addEventListener('click', async () => {
     if (window.AndroidDash && window.AndroidDash.connectBle) { window.AndroidDash.connectBle(); return; }
     if (window.BLEManager && window.BLEManager.isAvailable()) { try { await window.BLEManager.scanAndConnect(); } catch (e) {} }
-  });
-  document.getElementById('btnC4').addEventListener('click', () => {
-    if (window.AndroidDash && window.AndroidDash.triggerC4) window.AndroidDash.triggerC4(); else writeControl([0x43]);
   });
   document.getElementById('btnStealth').addEventListener('click', () => {
     state.stealthMode = !state.stealthMode; updateCtrl();
@@ -708,25 +420,6 @@
     state.dspProfile = (state.dspProfile + 1) % 4; updateCtrl();
     if (window.AndroidDash && window.AndroidDash.setDspProfile) window.AndroidDash.setDspProfile(state.dspProfile);
     else writeControl([0x46, state.dspProfile]);
-  });
-
-  const pad = document.getElementById('btnTestThrottle');
-  pad.addEventListener('mousedown', () => { state.demoHeld = true; pad.classList.add('pressed'); });
-  pad.addEventListener('mouseup', () => { state.demoHeld = false; pad.classList.remove('pressed'); });
-  pad.addEventListener('mouseleave', () => { state.demoHeld = false; pad.classList.remove('pressed'); });
-  pad.addEventListener('touchstart', (e) => { e.preventDefault(); state.demoHeld = true; pad.classList.add('pressed'); }, { passive: false });
-  pad.addEventListener('touchend', () => { state.demoHeld = false; pad.classList.remove('pressed'); });
-
-  function setDemo(on) {
-    state.demoMode = !!on;
-    if (on) { state.demoStartTs = performance.now(); state.hasReading = true; }
-    else if (!state.bleConnected) { state.hasReading = false; state.rpm = null; state.speed = null; }
-    updateCtrl();
-  }
-  document.getElementById('btnDemo').addEventListener('click', () => {
-    const next = !state.demoMode;
-    setDemo(next);
-    if (window.AndroidDash && window.AndroidDash.setDemoMode) window.AndroidDash.setDemoMode(next);
   });
 
   document.getElementById('btnTripToggle').addEventListener('click', () => {
@@ -747,18 +440,12 @@
     document.getElementById('btnStealth').classList.toggle('active', state.stealthMode);
     document.getElementById('subStealth').textContent = state.stealthMode ? 'Bật' : 'Tắt';
     document.getElementById('subDsp').textContent = DSP_NAMES[state.dspProfile] || 'Xuyên cốp';
-    document.getElementById('btnDemo').classList.toggle('active', state.demoMode);
-    document.getElementById('subDemo').textContent = state.demoMode ? 'Bật' : 'Tắt';
-    pad.classList.toggle('visible', state.demoMode);
   }
 
   window.updateFromNative = function (p) {
     if (!p) return;
-    state.bleConnected = Boolean(p.bleConnected);
-    state.ecuConnected = Boolean(p.ecuConnected);
+    state.bleConnected = Boolean(p.bleConnected); state.ecuConnected = Boolean(p.ecuConnected);
     state.hasReading = Boolean(p.hasReading || p.bleConnected);
-    if (typeof p.demoMode === 'boolean' && !p.bleConnected) state.demoMode = p.demoMode;
-    if (p.bleConnected) state.demoMode = false;
     if (typeof p.unitSpeed === 'string') state.unitSpeed = p.unitSpeed;
     if (typeof p.unitTemp === 'string') state.unitTemp = p.unitTemp;
     if (typeof p.fwVersion === 'number' && p.fwVersion > 0) state.fwVersion = p.fwVersion;
@@ -766,29 +453,21 @@
     if (typeof p.dspProfile === 'number') state.dspProfile = p.dspProfile;
 
     if (state.bleConnected || state.hasReading) {
-      state.rpm = typeof p.rpm === 'number' ? p.rpm : null;
-      state.speed = typeof p.speed === 'number' ? p.speed : null;
-      state.ect = typeof p.ect === 'number' ? p.ect : null;
-      state.iat = typeof p.iat === 'number' ? p.iat : null;
-      state.tps = typeof p.tps === 'number' ? p.tps : null;
-      state.mapKpa = typeof p.mapKpa === 'number' ? p.mapKpa : null;
-      state.baroKpa = typeof p.baroKpa === 'number' ? p.baroKpa : 101;
-      state.volt = typeof p.volt === 'number' ? p.volt : null;
-      state.o2 = typeof p.o2 === 'number' ? p.o2 : null;
-      state.stft = typeof p.stft === 'number' ? p.stft : null;
+      state.rpm = typeof p.rpm === 'number' ? p.rpm : null; state.speed = typeof p.speed === 'number' ? p.speed : null;
+      state.ect = typeof p.ect === 'number' ? p.ect : null; state.iat = typeof p.iat === 'number' ? p.iat : null;
+      state.tps = typeof p.tps === 'number' ? p.tps : null; state.mapKpa = typeof p.mapKpa === 'number' ? p.mapKpa : null;
+      state.baroKpa = typeof p.baroKpa === 'number' ? p.baroKpa : 101; state.volt = typeof p.volt === 'number' ? p.volt : null;
+      state.o2 = typeof p.o2 === 'number' ? p.o2 : null; state.stft = typeof p.stft === 'number' ? p.stft : null;
       state.engineLoad = typeof p.engineLoad === 'number' ? p.engineLoad : null;
       state.ignitionTiming = typeof p.ignitionTiming === 'number' ? p.ignitionTiming : null;
       state.injectorTi = typeof p.injectorTi === 'number' ? p.injectorTi : null;
+    } else {
+      state.rpm = null; state.speed = null; state.ect = null; state.tps = null;
+      state.volt = null; state.mapKpa = null; state.baroKpa = null; state.o2 = null;
+      state.stft = null; state.engineLoad = null; state.ignitionTiming = null; state.injectorTi = null;
     }
-    state.sideStandDown = Boolean(p.sideStandDown);
-    state.idlingStopActive = Boolean(p.idlingStopActive);
-    state.dtcPresent = Boolean(p.dtcPresent);
-    state.dtcCount = typeof p.dtcCount === 'number' ? p.dtcCount : 0;
-    state.lowBatt = Boolean(p.lowBatt);
-    state.chargeFault = Boolean(p.chargeFault);
-    state.coldEngine = Boolean(p.coldEngine);
-    state.overheat = Boolean(p.overheat);
-    state.honda72Mode = Boolean(p.honda72Mode);
+    state.sideStandDown = Boolean(p.sideStandDown); state.idlingStopActive = Boolean(p.idlingStopActive);
+    state.dtcPresent = Boolean(p.dtcPresent); state.overheat = Boolean(p.overheat);
     state.isTripRecording = Boolean(p.isTripRecording);
     if (typeof p.tripKm === 'number') state.tripKm = p.tripKm;
     if (typeof p.liveTripElapsedMs === 'number') state.liveTripElapsedMs = p.liveTripElapsedMs;
@@ -809,24 +488,7 @@
   });
 
   function renderFrame(now) {
-    if (state.demoMode && !state.bleConnected) {
-      if (state.demoHeld) {
-        state.tps = Math.min(100, (state.tps || 15) + 6);
-        state.rpm = Math.min(10400, (state.rpm || 1550) + 210);
-        state.speed = Math.min(118, Math.max(0, ((state.rpm - 2800) / 7600) * 116));
-      } else {
-        const w = 0.5 + 0.5 * Math.sin((now - state.demoStartTs) / 880);
-        state.rpm = (state.rpm ?? 1550) * 0.9 + (1550 + w * 6800) * 0.1;
-        state.tps = Math.round(8 + w * 76);
-        state.speed = Math.max(0, Math.round(((state.rpm - 2600) / 7800) * 105));
-      }
-      state.ect = 86; state.iat = 34; state.volt = 14.1; state.mapKpa = Math.round(29 + (state.tps / 100) * 62);
-      state.baroKpa = 101; state.o2 = 0.5; state.stft = 1; state.engineLoad = Math.round(18 + (state.tps / 100) * 72);
-      state.ignitionTiming = Math.round(12 + (state.tps / 100) * 20); state.injectorTi = Math.round(1850 + (state.tps / 100) * 2900);
-      if (state.speed > state.tripMaxSpeed) state.tripMaxSpeed = state.speed;
-    }
-
-    const live = state.bleConnected || state.hasReading || state.demoMode;
+    const live = state.bleConnected || state.hasReading;
     const rawRpm = (live && typeof state.rpm === 'number') ? state.rpm : 0;
     const rawSpd = (live && typeof state.speed === 'number') ? state.speed : 0;
     state.dispRpm += (rawRpm - state.dispRpm) * 0.25;
@@ -851,12 +513,12 @@
     document.getElementById('valRpm').textContent = live ? `${Math.round(rawRpm).toLocaleString('en-US')} RPM` : '-- RPM';
 
     const chip = document.getElementById('stateChip');
-    chip.className = 'state-chip' + (live ? (state.dtcPresent || state.overheat ? ' err' : (state.sideStandDown ? ' warn' : (state.demoMode ? ' info' : ' ok'))) : '');
-    chip.textContent = live ? (state.dtcPresent ? 'Lỗi DTC' : (state.sideStandDown ? 'Chống hạ' : (state.idlingStopActive ? 'Idling Stop' : (state.demoMode ? 'Demo' : 'Sẵn sàng')))) : 'Chờ kết nối';
+    chip.className = 'state-chip' + (live ? (state.dtcPresent || state.overheat ? ' err' : (state.sideStandDown ? ' warn' : ' ok')) : '');
+    chip.textContent = live ? (state.dtcPresent ? 'Lỗi DTC' : (state.sideStandDown ? 'Chống hạ' : (state.idlingStopActive ? 'Idling Stop' : 'Ổn định'))) : 'Chờ kết nối ECU';
 
     const bleBtn = document.getElementById('btnBleConnect');
-    bleBtn.className = 'ble-btn' + (state.bleConnected ? (state.ecuConnected ? ' ok' : ' warn') : (state.demoMode ? ' info' : ''));
-    document.getElementById('bleStatusTxt').textContent = state.bleConnected ? (state.ecuConnected ? 'ONLINE' : 'BLE WAIT') : (state.demoMode ? 'DEMO' : 'OFFLINE');
+    bleBtn.className = 'ble-pill' + (state.bleConnected ? (state.ecuConnected ? ' ok' : ' warn') : '');
+    document.getElementById('bleStatusTxt').textContent = state.bleConnected ? (state.ecuConnected ? 'ECU Online' : 'Chờ K-Line') : 'Chưa kết nối';
 
     const tpsPct = (live && typeof state.tps === 'number') ? Math.round(state.tps) : 0;
     const loadPct = (live && typeof state.engineLoad === 'number') ? Math.round(state.engineLoad) : 0;
@@ -885,25 +547,6 @@
     document.getElementById('tripMaxVal').textContent = state.tripMaxSpeed > 0 ? `${Math.round(state.tripMaxSpeed)} km/h` : '--';
     document.getElementById('fwTag').textContent = state.fwVersion ? `FW v${(state.fwVersion / 10).toFixed(1)}` : 'ESP32 v3';
 
-    const al = document.getElementById('alertInline');
-    const warns = [];
-    if (live && state.dtcPresent) warns.push('DTC');
-    if (live && state.overheat) warns.push('Quá nhiệt');
-    if (live && state.lowBatt) warns.push('Bình yếu');
-    if (live && state.sideStandDown) warns.push('Chân chống');
-    al.textContent = warns.join(' · ');
-    al.classList.toggle('visible', warns.length > 0);
-
-    if (audioCtx && gain) {
-      if (!state.audioEnabled || rawRpm < 400) gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
-      else {
-        const hz = Math.max(24, (rawRpm / 60) * 0.52);
-        osc1.frequency.setTargetAtTime(hz, audioCtx.currentTime, 0.03);
-        osc2.frequency.setTargetAtTime(hz * 2.01, audioCtx.currentTime, 0.03);
-        lp.frequency.setTargetAtTime(220 + (rawRpm / 11000) * 1600, audioCtx.currentTime, 0.04);
-        gain.gain.setTargetAtTime(0.055, audioCtx.currentTime, 0.05);
-      }
-    }
     requestAnimationFrame(renderFrame);
   }
 

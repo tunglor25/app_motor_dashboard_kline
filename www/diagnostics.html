@@ -45,7 +45,7 @@
       font-weight: 600;
     }
     .sw-val { font-family: var(--font-mono); font-size: 12px; color: var(--accent); font-weight: 700; text-align: right; }
-    .diag-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+    .diag-actions { display: flex; margin-top: 12px; }
   </style>
 </head>
 <body>
@@ -56,7 +56,7 @@
     </button>
     <div class="topbar-title-wrap">
       <div class="topbar-title">Chẩn đoán ECU</div>
-      <div class="topbar-sub">KWP2000 &amp; Honda 0x72</div>
+      <div class="topbar-sub">KWP2000 · Honda</div>
     </div>
   </div>
   <div class="topbar-actions">
@@ -112,8 +112,7 @@
   </section>
 
   <div class="diag-actions">
-    <button type="button" class="btn btn-primary" onclick="resetPeaksNow()">Reset đỉnh phiên</button>
-    <button type="button" class="btn" id="btnDiagDemo">Bật Demo Test</button>
+    <button type="button" class="btn btn-primary btn-block" onclick="resetPeaksNow()">Đặt lại đỉnh phiên chạy</button>
   </div>
 </main>
 
@@ -130,13 +129,13 @@
     const bFw = document.getElementById('badgeFw');
     const bHealth = document.getElementById('badgeHealth');
 
-    bBle.textContent = d.isConnected ? 'BLE: Đã kết nối' : (d.isMocking ? 'Demo Mode' : 'BLE: Chưa kết nối');
-    bBle.className = 'badge ' + (d.isConnected ? 'ok' : (d.isMocking ? 'warn' : ''));
+    bBle.textContent = d.isConnected ? 'BLE: Đã kết nối' : 'BLE: Chưa kết nối';
+    bBle.className = 'badge ' + (d.isConnected ? 'ok' : '');
 
     bEcu.textContent = d.ecuConnected ? 'ECU: Online' : 'ECU: Chờ K-Line';
     bEcu.className = 'badge ' + (d.ecuConnected ? 'ok' : '');
 
-    bProto.textContent = 'Giao thức: ' + (d.isConnected || d.isMocking ? (d.honda72Active ? 'Honda 0x72' : 'KWP2000') : '--');
+    bProto.textContent = 'Giao thức: ' + (d.isConnected ? (d.honda72Active ? 'Honda 0x72' : 'KWP2000') : '--');
     bFw.textContent = d.fwVersion ? ('FW: v' + (d.fwVersion / 10).toFixed(1)) : 'FW: --';
 
     const hf = d.healthFlags || 0;
@@ -160,7 +159,7 @@
     if (!d || d.isBooting) return;
     updateBadges(d);
 
-    const hasLive = d.isConnected || d.isMocking;
+    const hasLive = d.isConnected;
     if (!hasLive) return;
 
     document.getElementById('diag-rpm').textContent   = Math.round(d.rpm || 0).toLocaleString('en-US');
@@ -229,18 +228,6 @@
       try { await window.BLEManager.resetTripPeaks(); } catch (e) {}
     }
   }
-
-  document.getElementById('btnDiagDemo').addEventListener('click', () => {
-    if (!window.ECUController || !window.ECUData) return;
-    if (window.ECUData.isMocking) {
-      if (window.ECUController.stopMockData) window.ECUController.stopMockData();
-      window.ECUData.isMocking = false;
-      document.getElementById('btnDiagDemo').textContent = 'Bật Demo Test';
-    } else {
-      window.ECUController.startMockData();
-      document.getElementById('btnDiagDemo').textContent = 'Tắt Demo Test';
-    }
-  });
 </script>
 </body>
 </html>

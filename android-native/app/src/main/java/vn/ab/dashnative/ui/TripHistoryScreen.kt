@@ -15,13 +15,11 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DirectionsBike
+import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Route
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -34,6 +32,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
@@ -43,13 +42,14 @@ import kotlinx.coroutines.launch
 import vn.ab.dashnative.data.LiveTripStats
 import vn.ab.dashnative.data.TripRecord
 import vn.ab.dashnative.data.TripRepository
-import vn.ab.dashnative.ui.components.RacingStripe
 import vn.ab.dashnative.ui.components.ScreenHeader
 import vn.ab.dashnative.ui.components.dashboardBackground
+import vn.ab.dashnative.ui.theme.DashBackground
 import vn.ab.dashnative.ui.theme.DashCardBackground
 import vn.ab.dashnative.ui.theme.DashCardBorder
 import vn.ab.dashnative.ui.theme.DashCyan
 import vn.ab.dashnative.ui.theme.DashRed
+import vn.ab.dashnative.ui.theme.DashSurfaceRaised
 import vn.ab.dashnative.ui.theme.DashTextSecondary
 import vn.ab.dashnative.ui.theme.ShareTechMono
 import java.text.SimpleDateFormat
@@ -77,22 +77,22 @@ fun TripHistoryScreen(
 
     Column(
         modifier = modifier
+            .fillMaxSize()
             .dashboardBackground()
-            .padding(16.dp),
+            .padding(horizontal = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RacingStripe()
-            ScreenHeader(title = "LỊCH SỬ HÀNH TRÌNH", onBack = onBack, modifier = Modifier.weight(1f).padding(start = 12.dp))
+        Box(modifier = Modifier.fillMaxWidth().background(DashBackground).padding(top = 8.dp, bottom = 12.dp)) {
+            ScreenHeader(title = "Lịch sử hành trình", onBack = onBack)
         }
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 12.dp)
-                .background(if (isTripRecording) DashRed.copy(alpha = 0.12f) else DashCardBackground, RoundedCornerShape(12.dp))
-                .border(1.dp, if (isTripRecording) DashRed.copy(alpha = 0.6f) else DashCardBorder, RoundedCornerShape(12.dp))
+                .clip(RoundedCornerShape(14.dp))
+                .background(DashCardBackground)
+                .border(1.dp, if (isTripRecording) DashRed.copy(alpha = 0.5f) else DashCardBorder, RoundedCornerShape(14.dp))
                 .padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -100,19 +100,17 @@ fun TripHistoryScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    text = if (isTripRecording) "● ĐANG GHI HÀNH TRÌNH TRỰC TIẾP" else "GHI HÀNH TRÌNH MỚI (GPS + ECU)",
-                    color = if (isTripRecording) DashRed else DashCyan,
-                    fontFamily = ShareTechMono,
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.Bold,
+                    text = if (isTripRecording) "Đang ghi hành trình" else "Ghi hành trình mới",
+                    color = if (isTripRecording) DashRed else Color.White,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.SemiBold,
                 )
                 if (isTripRecording) {
                     Text(
                         text = "${"%.2f".format(liveStats.distanceKm)} km · ${formatDuration(liveStats.elapsedMs)}",
-                        color = Color.White,
+                        color = DashTextSecondary,
                         fontFamily = ShareTechMono,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp,
                     )
                 }
             }
@@ -121,93 +119,81 @@ fun TripHistoryScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .background(DashRed, RoundedCornerShape(8.dp))
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(DashRed)
                             .clickable {
                                 onStopTrip()
                                 scope.launch {
                                     delay(350)
                                     reload()
                                 }
-                            }
-                            .padding(vertical = 12.dp),
+                            },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            text = "⏹ DỪNG & LƯU HÀNH TRÌNH",
-                            color = Color.White,
-                            fontFamily = ShareTechMono,
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
+                        Text("Dừng và lưu", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                     Box(
                         modifier = Modifier
-                            .background(Color.White.copy(alpha = 0.06f), RoundedCornerShape(8.dp))
-                            .border(1.dp, DashCardBorder, RoundedCornerShape(8.dp))
+                            .height(44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(DashSurfaceRaised)
                             .clickable(onClick = onCancelTrip)
-                            .padding(horizontal = 14.dp, vertical = 12.dp),
+                            .padding(horizontal = 18.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(text = "✕ HỦY", color = DashTextSecondary, fontFamily = ShareTechMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+                        Text("Hủy", color = DashTextSecondary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
             } else {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .background(DashCyan.copy(alpha = 0.14f), RoundedCornerShape(8.dp))
-                        .border(1.dp, DashCyan, RoundedCornerShape(8.dp))
-                        .clickable(onClick = onStartTrip)
-                        .padding(vertical = 12.dp),
+                        .height(44.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(DashCyan.copy(alpha = 0.14f))
+                        .border(1.dp, DashCyan.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                        .clickable(onClick = onStartTrip),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(
-                        text = "▶ BẮT ĐẦU HÀNH TRÌNH MỚI",
-                        color = DashCyan,
-                        fontFamily = ShareTechMono,
-                        fontSize = 13.sp,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    Text("Bắt đầu ghi hành trình", color = DashCyan, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 }
             }
         }
+
+        Spacer(Modifier.height(14.dp))
 
         if (trips.isEmpty()) {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 60.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(DashCardBackground)
+                    .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
+                    .padding(vertical = 48.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Box(
-                    modifier = Modifier.size(64.dp).background(DashCardBackground, CircleShape).border(1.dp, DashCardBorder, CircleShape),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Filled.DirectionsBike, contentDescription = null, tint = DashTextSecondary, modifier = Modifier.size(30.dp))
-                }
-                Text(
-                    text = "Chưa có hành trình nào được lưu.",
-                    color = DashTextSecondary,
-                    fontFamily = ShareTechMono,
-                    fontSize = 13.sp,
-                    modifier = Modifier.padding(top = 16.dp),
-                )
+                Icon(Icons.Default.Map, contentDescription = null, tint = DashTextSecondary, modifier = Modifier.size(28.dp))
+                Text("Chưa có chuyến đi nào được lưu", color = DashTextSecondary, fontSize = 14.sp)
             }
-        }
-
-        LazyColumn(modifier = Modifier.padding(top = 16.dp)) {
-            items(trips, key = { it.id }) { trip ->
-                TripRow(
-                    trip = trip,
-                    confirmingDelete = deleteConfirmId == trip.id,
-                    onClick = { onOpenTrip(trip.id) },
-                    onLongPress = { deleteConfirmId = trip.id },
-                    onConfirmDelete = {
-                        scope.launch {
-                            tripRepository.deleteTrip(trip.id)
-                            deleteConfirmId = null
-                            reload()
-                        }
-                    },
-                )
+        } else {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                items(trips, key = { it.id }) { trip ->
+                    TripRow(
+                        trip = trip,
+                        confirmingDelete = deleteConfirmId == trip.id,
+                        onClick = { onOpenTrip(trip.id) },
+                        onLongPress = { deleteConfirmId = trip.id },
+                        onConfirmDelete = {
+                            scope.launch {
+                                tripRepository.deleteTrip(trip.id)
+                                deleteConfirmId = null
+                                reload()
+                            }
+                        },
+                    )
+                }
             }
         }
     }
@@ -225,39 +211,41 @@ private fun TripRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 4.dp)
-            .background(if (confirmingDelete) DashRed.copy(alpha = 0.15f) else DashCardBackground, RoundedCornerShape(12.dp))
-            .border(1.dp, if (confirmingDelete) DashRed.copy(alpha = 0.5f) else DashCardBorder, RoundedCornerShape(12.dp))
+            .height(68.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(if (confirmingDelete) DashRed.copy(alpha = 0.14f) else DashCardBackground)
+            .border(1.dp, if (confirmingDelete) DashRed.copy(alpha = 0.5f) else DashCardBorder, RoundedCornerShape(14.dp))
             .combinedClickable(
                 onClick = { if (confirmingDelete) onConfirmDelete() else onClick() },
                 onLongClick = onLongPress,
             )
-            .padding(16.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(
-                modifier = Modifier.size(38.dp).background(Color.White.copy(alpha = 0.05f), CircleShape),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.Route, contentDescription = null, tint = DashCyan, modifier = Modifier.size(18.dp))
-            }
-            Column(modifier = Modifier.padding(start = 12.dp)) {
-                Text(text = formatDate(trip.startTime), color = Color.White, fontFamily = ShareTechMono, fontSize = 13.sp)
-                Text(
-                    text = "${"%.2f".format(trip.totalDistance)} km · ${formatDuration(trip.duration)}",
-                    color = DashTextSecondary,
-                    fontFamily = ShareTechMono,
-                    fontSize = 11.sp,
-                )
-            }
+        Box(
+            modifier = Modifier
+                .size(40.dp)
+                .clip(RoundedCornerShape(10.dp))
+                .background(DashCyan.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(Icons.Default.Route, contentDescription = null, tint = DashCyan, modifier = Modifier.size(20.dp))
+        }
+        Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(formatDate(trip.startTime), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(
+                text = "${"%.2f".format(trip.totalDistance)} km · ${formatDuration(trip.duration)}",
+                color = DashTextSecondary,
+                fontFamily = ShareTechMono,
+                fontSize = 12.sp,
+            )
         }
         Text(
-            text = if (confirmingDelete) "Chạm để xóa" else "${trip.maxSpeedECU.toInt()} km/h max",
-            color = if (confirmingDelete) DashRed else DashTextSecondary,
+            text = if (confirmingDelete) "Chạm để xóa" else "${trip.maxSpeedECU.toInt()} km/h",
+            color = if (confirmingDelete) DashRed else Color.White,
             fontFamily = ShareTechMono,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold,
         )
     }
 }

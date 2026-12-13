@@ -5,31 +5,30 @@ struct ScreenHeader: View {
     let onBack: () -> Void
 
     var body: some View {
-        HStack {
-            Text(title)
-                .foregroundColor(.white)
-                .font(DashFont.shareTechMono(17))
-                .lineLimit(1)
-                .minimumScaleFactor(0.7)
-            Spacer()
+        HStack(spacing: 12) {
             Button(action: onBack) {
-                Text("← Quay lại")
-                    .foregroundColor(.dashCyan)
-                    .font(DashFont.shareTechMono(13))
-                    .fontWeight(.bold)
-                    .padding(.horizontal, 14)
-                    .padding(.vertical, 8)
-                    .background(Color.dashCyan.opacity(0.14))
+                Image(systemName: "chevron.left")
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundColor(.white)
+                    .frame(width: 40, height: 40)
+                    .background(Color.dashCardBackground)
                     .overlay(
-                        RoundedRectangle(cornerRadius: 8)
-                            .stroke(Color.dashCyan.opacity(0.5), lineWidth: 1)
+                        RoundedRectangle(cornerRadius: 11)
+                            .stroke(Color.dashCardBorder, lineWidth: 1)
                     )
-                    .clipShape(RoundedRectangle(cornerRadius: 8))
+                    .clipShape(RoundedRectangle(cornerRadius: 11))
                     .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
+
+            Text(title)
+                .foregroundColor(.white)
+                .font(.system(size: 20, weight: .bold))
+                .lineLimit(1)
+                .minimumScaleFactor(0.8)
+
+            Spacer(minLength: 0)
         }
-        .padding(.top, 6)
-        .padding(.bottom, 6)
+        .padding(.vertical, 4)
     }
 }

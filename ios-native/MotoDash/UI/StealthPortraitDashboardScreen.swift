@@ -25,7 +25,7 @@ struct StealthPortraitDashboardScreen: View {
 
     var body: some View {
         ZStack {
-            Color(red: 7.0 / 255.0, green: 8.0 / 255.0, blue: 11.0 / 255.0)
+            Color(red: 9.0 / 255.0, green: 11.0 / 255.0, blue: 16.0 / 255.0)
                 .ignoresSafeArea()
 
             StealthPortraitWebView(
@@ -157,10 +157,10 @@ private struct StealthPortraitWebView: UIViewRepresentable {
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
-        webView.backgroundColor = UIColor(red: 7.0 / 255.0, green: 8.0 / 255.0, blue: 11.0 / 255.0, alpha: 1.0)
+        webView.backgroundColor = UIColor(red: 9.0 / 255.0, green: 11.0 / 255.0, blue: 16.0 / 255.0, alpha: 1.0)
         webView.scrollView.backgroundColor = webView.backgroundColor
         webView.scrollView.bounces = false
-        webView.scrollView.contentInsetAdjustmentBehavior = .never
+        webView.scrollView.contentInsetAdjustmentBehavior = .automatic
         webView.scrollView.showsVerticalScrollIndicator = false
         webView.scrollView.showsHorizontalScrollIndicator = false
         webView.navigationDelegate = context.coordinator
@@ -271,10 +271,8 @@ private struct StealthPortraitWebView: UIViewRepresentable {
 
         func pushTelemetry(to webView: WKWebView, state: DashboardUiState) {
             let r = state.reading
-            let isDemo = state.settings.demoMode
-            let bleConnected = !isDemo && (state.connectionState == .connected)
+            let bleConnected = (state.connectionState == .connected)
             let bleStateStr: String = {
-                if isDemo { return "DEMO" }
                 switch state.connectionState {
                 case .connected: return "ONLINE"
                 case .scanning: return "SCANNING"
@@ -282,14 +280,14 @@ private struct StealthPortraitWebView: UIViewRepresentable {
                 default: return "OFFLINE"
                 }
             }()
-            let hasReading = !isDemo && (r.rpm != nil || r.speed != nil || r.battery != nil || r.ect != nil)
+            let hasReading = (r.rpm != nil || r.speed != nil || r.battery != nil || r.ect != nil)
 
             let payload: [String: Any] = [
                 "bleConnected": bleConnected,
                 "bleState": bleStateStr,
                 "ecuConnected": r.ecuConnected,
                 "hasReading": hasReading,
-                "demoMode": state.settings.demoMode,
+                "demoMode": false,
                 "isTripRecording": state.isTripRecording,
                 "bleDeviceName": state.settings.bleDeviceName,
                 "unitSpeed": state.settings.unitSpeed,

@@ -4,6 +4,7 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -11,30 +12,36 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.EmojiEvents
+import androidx.compose.material.icons.filled.Flag
+import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import vn.ab.dashnative.data.DragRecorder
 import vn.ab.dashnative.data.DragRun
+import vn.ab.dashnative.data.DragSample
 import vn.ab.dashnative.data.DragState
-import vn.ab.dashnative.ui.components.RacingStripe
 import vn.ab.dashnative.ui.components.ScreenHeader
 import vn.ab.dashnative.ui.components.dashboardBackground
 import vn.ab.dashnative.ui.theme.DashAmber
+import vn.ab.dashnative.ui.theme.DashBackground
 import vn.ab.dashnative.ui.theme.DashCardBackground
 import vn.ab.dashnative.ui.theme.DashCardBorder
 import vn.ab.dashnative.ui.theme.DashCyan
@@ -42,10 +49,7 @@ import vn.ab.dashnative.ui.theme.DashGreen
 import vn.ab.dashnative.ui.theme.DashRed
 import vn.ab.dashnative.ui.theme.DashTextSecondary
 import vn.ab.dashnative.ui.theme.ShareTechMono
-import vn.ab.dashnative.ui.theme.textGlow
 
-// Do gia toc 0-40/0-60/100m tu du lieu Speed/TPS/RPM da co san qua BLE --
-// khong can GPS. Xem DragRecorder.kt cho state machine chi tiet.
 @Composable
 fun DragScreen(recorder: DragRecorder, onBack: () -> Unit, modifier: Modifier = Modifier) {
     val state by recorder.state.collectAsStateWithLifecycle()
@@ -60,15 +64,18 @@ fun DragScreen(recorder: DragRecorder, onBack: () -> Unit, modifier: Modifier = 
     Column(
         modifier = modifier
             .dashboardBackground()
-            .verticalScroll(rememberScrollState())
-            .padding(16.dp),
+            .padding(horizontal = 16.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RacingStripe()
-            ScreenHeader(title = "ĐO GIA TỐC", onBack = onBack, modifier = Modifier.weight(1f).padding(start = 12.dp))
+        Box(modifier = Modifier.fillMaxWidth().background(DashBackground).padding(top = 8.dp, bottom = 12.dp)) {
+            ScreenHeader(title = "Đo gia tốc", onBack = onBack)
         }
 
-        Column(modifier = Modifier.padding(top = 20.dp)) {
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
             when (state) {
                 DragState.IDLE -> IdleContent(onArm = { recorder.arm() })
                 DragState.STAGED -> StagedContent(onCancel = { recorder.cancel() })
@@ -81,182 +88,158 @@ fun DragScreen(recorder: DragRecorder, onBack: () -> Unit, modifier: Modifier = 
                     onCancel = { recorder.cancel() },
                 )
             }
+            Spacer(Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
 private fun IdleContent(onArm: () -> Unit) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            text = "Đo thời gian tăng tốc 0-40, 0-60 km/h và 100m đầu tiên bằng dữ liệu tốc độ/ga thật từ ECU. Không cần GPS.",
+            text = "Đo thời gian tăng tốc 0–40, 0–60 km/h và 100m đầu tiên trực tiếp bằng dữ liệu tốc độ và bướm ga thật từ ECU.",
             color = DashTextSecondary,
-            fontFamily = ShareTechMono,
-            fontSize = 13.sp,
-            modifier = Modifier.padding(bottom = 20.dp),
+            fontSize = 14.sp,
+            modifier = Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(14.dp))
+                .background(DashCardBackground)
+                .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
+                .padding(14.dp),
         )
-        BigButton(text = "BẮT ĐẦU", color = DashCyan, onClick = onArm)
+        DragActionButton("Bắt đầu đo", DashCyan, onArm)
     }
 }
 
 @Composable
 private fun StagedContent(onCancel: () -> Unit) {
-    Column {
-        Box(
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(DashAmber.copy(alpha = 0.1f), RoundedCornerShape(14.dp))
-                .border(1.dp, DashAmber.copy(alpha = 0.4f), RoundedCornerShape(14.dp))
+                .clip(RoundedCornerShape(14.dp))
+                .background(DashCardBackground)
+                .border(1.dp, DashAmber.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
                 .padding(24.dp),
-            contentAlignment = Alignment.Center,
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(6.dp),
         ) {
-            Text(
-                text = "🏁 SẴN SÀNG\nDừng hẳn xe, vặn ga hết cỡ để bắt đầu bấm giờ",
-                color = DashAmber,
-                fontFamily = ShareTechMono,
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                style = TextStyle(textAlign = androidx.compose.ui.text.style.TextAlign.Center),
-            )
+            Icon(Icons.Default.Flag, contentDescription = null, tint = DashAmber, modifier = Modifier.size(28.dp))
+            Text("Sẵn sàng xuất phát", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text("Dừng hẳn xe về 0 km/h, sau đó vặn ga để đồng hồ tự động bấm giờ.", color = DashTextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
         }
-        Spacer(Modifier.height(16.dp))
-        BigButton(text = "HỦY", color = DashTextSecondary, onClick = onCancel)
+        DragActionButton("Hủy", DashTextSecondary, onCancel)
     }
 }
 
 @Composable
 private fun RunningContent(elapsedMs: Long, to40Ms: Long?, to60Ms: Long?, to100mMs: Long?, onCancel: () -> Unit) {
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Text(
-            text = "%.2fs".format(elapsedMs / 1000.0),
+            text = "${"%.2f".format(elapsedMs / 1000.0)}s",
             color = Color.White,
             fontFamily = ShareTechMono,
-            fontSize = 56.sp,
+            fontSize = 52.sp,
             fontWeight = FontWeight.Bold,
-            style = TextStyle(shadow = textGlow(DashCyan, 20f)),
+            textAlign = TextAlign.Center,
+            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
         )
-        Spacer(Modifier.height(20.dp))
-        SplitRow(label = "0-40 km/h", timeMs = to40Ms)
-        SplitRow(label = "0-60 km/h", timeMs = to60Ms)
-        SplitRow(label = "100m đầu", timeMs = to100mMs)
-        Spacer(Modifier.height(16.dp))
-        BigButton(text = "⏹ DỪNG / HỦY LƯỢT CHẠY", color = DashRed, onClick = onCancel)
+        SplitRow("0–40 km/h", to40Ms)
+        SplitRow("0–60 km/h", to60Ms)
+        SplitRow("100m đầu", to100mMs)
+        Spacer(Modifier.height(4.dp))
+        DragActionButton("Dừng lượt chạy", DashRed, onCancel)
     }
 }
 
 @Composable
 private fun FinishedContent(run: DragRun?, best: DragRun?, isNewRecord: Boolean, onRetry: () -> Unit, onCancel: () -> Unit) {
     if (run == null) return
-    Column {
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (isNewRecord) {
-            Text(
-                text = "🏆 KỶ LỤC MỚI!",
-                color = DashGreen,
-                fontFamily = ShareTechMono,
-                fontSize = 20.sp,
-                fontWeight = FontWeight.Bold,
-                style = TextStyle(shadow = textGlow(DashGreen, 14f)),
-                modifier = Modifier.padding(bottom = 12.dp),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = DashGreen, modifier = Modifier.size(20.dp))
+                Text("Kỷ lục mới", color = DashGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            }
         }
-        SplitRow(label = "0-40 km/h", timeMs = run.to40Ms, best = best?.to40Ms)
-        SplitRow(label = "0-60 km/h", timeMs = run.to60Ms, best = best?.to60Ms)
-        SplitRow(label = "100m đầu", timeMs = run.to100mMs, best = best?.to100mMs)
-
+        SplitRow("0–40 km/h", run.to40Ms, best?.to40Ms)
+        SplitRow("0–60 km/h", run.to60Ms, best?.to60Ms)
+        SplitRow("100m đầu", run.to100mMs, best?.to100mMs)
         if (run.samples.size > 1) {
-            Spacer(Modifier.height(16.dp))
-            Text(text = "TỐC ĐỘ / VÒNG TUA THEO THỜI GIAN", color = DashTextSecondary, fontFamily = ShareTechMono, fontSize = 11.sp, letterSpacing = 1.sp)
-            Spacer(Modifier.height(8.dp))
+            Text("Biểu đồ tốc độ / vòng tua", color = DashTextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
             DragChart(run.samples)
         }
-
-        Spacer(Modifier.height(20.dp))
-        Row {
-            BigButton(text = "THỬ LẠI", color = DashCyan, onClick = onRetry, modifier = Modifier.weight(1f))
-            Spacer(Modifier.width(12.dp))
-            BigButton(text = "THOÁT", color = DashTextSecondary, onClick = onCancel, modifier = Modifier.weight(1f))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
+            DragActionButton("Thử lại", DashCyan, onRetry, Modifier.weight(1f))
+            DragActionButton("Thoát", DashTextSecondary, onCancel, Modifier.weight(1f))
         }
     }
 }
 
 @Composable
-private fun SplitRow(label: String, timeMs: Long?, best: Long? = null) {
+private fun SplitRow(label: String, timeMs: Long?, bestMs: Long? = null) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
-            .background(DashCardBackground, RoundedCornerShape(12.dp))
-            .border(1.dp, DashCardBorder, RoundedCornerShape(12.dp))
-            .padding(16.dp),
+            .height(58.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(DashCardBackground)
+            .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
+            .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = label, color = DashTextSecondary, fontFamily = ShareTechMono, fontSize = 13.sp, modifier = Modifier.weight(1f))
+        Text(label, color = DashTextSecondary, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+        if (bestMs != null && timeMs != null) {
+            Text("Kỷ lục ${"%.2f".format(bestMs / 1000.0)}s", color = DashTextSecondary, fontSize = 12.sp, modifier = Modifier.padding(end = 10.dp))
+        }
         Text(
-            text = timeMs?.let { "%.2fs".format(it / 1000.0) } ?: "--",
+            text = timeMs?.let { "${"%.2f".format(it / 1000.0)}s" } ?: "--",
             color = if (timeMs != null) Color.White else DashTextSecondary,
             fontFamily = ShareTechMono,
-            fontSize = 22.sp,
+            fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
         )
-        if (best != null && timeMs != null) {
-            Text(
-                text = "  (kỷ lục: %.2fs)".format(best / 1000.0),
-                color = DashTextSecondary,
-                fontFamily = ShareTechMono,
-                fontSize = 11.sp,
-            )
-        }
     }
 }
 
 @Composable
-private fun BigButton(text: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun DragActionButton(text: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .background(Color(0xFF111111), RoundedCornerShape(10.dp))
-            .border(1.dp, color, RoundedCornerShape(10.dp))
-            .clickable(onClick = onClick)
-            .padding(vertical = 18.dp),
+            .height(48.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .background(color.copy(alpha = 0.14f))
+            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+            .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = text, color = color, fontFamily = ShareTechMono, fontSize = 15.sp, fontWeight = FontWeight.Bold, letterSpacing = 2.sp)
+        Text(text, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
     }
 }
 
-// Bieu do duong cong Speed (cyan) + RPM (amber, thu nho ty le) theo thoi gian,
-// tu ve bang Canvas -- khong can thu vien bieu do rieng.
 @Composable
-private fun DragChart(samples: List<vn.ab.dashnative.data.DragSample>) {
+private fun DragChart(samples: List<DragSample>) {
     val maxTime = (samples.lastOrNull()?.timeMs ?: 1L).coerceAtLeast(1L).toFloat()
     val maxSpeed = (samples.maxOfOrNull { it.speedKmh } ?: 1).coerceAtLeast(1).toFloat()
     val maxRpm = (samples.maxOfOrNull { it.rpm } ?: 1).coerceAtLeast(1).toFloat()
-
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
             .height(160.dp)
-            .background(DashCardBackground, RoundedCornerShape(12.dp))
-            .border(1.dp, DashCardBorder, RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
+            .background(DashCardBackground)
+            .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
             .padding(12.dp),
     ) {
-        fun pointsFor(valueOf: (vn.ab.dashnative.data.DragSample) -> Float, maxValue: Float): List<Offset> =
-            samples.map { s ->
-                Offset(
-                    x = (s.timeMs / maxTime) * size.width,
-                    y = size.height - (valueOf(s) / maxValue) * size.height,
-                )
-            }
-
-        val speedPoints = pointsFor({ it.speedKmh.toFloat() }, maxSpeed)
-        val rpmPoints = pointsFor({ it.rpm.toFloat() }, maxRpm)
-
-        fun drawLineSeries(points: List<Offset>, color: Color) {
-            for (i in 0 until points.size - 1) {
-                drawLine(color = color, start = points[i], end = points[i + 1], strokeWidth = 3f, cap = StrokeCap.Round)
+        fun drawSeries(pts: List<Offset>, color: Color) {
+            for (i in 0 until pts.size - 1) {
+                drawLine(color = color, start = pts[i], end = pts[i + 1], strokeWidth = 3.dp.toPx(), cap = StrokeCap.Round)
             }
         }
-        drawLineSeries(rpmPoints, DashAmber.copy(alpha = 0.6f))
-        drawLineSeries(speedPoints, DashCyan)
+        val rpmPts = samples.map { Offset((it.timeMs / maxTime) * size.width, size.height - (it.rpm / maxRpm) * size.height) }
+        val spdPts = samples.map { Offset((it.timeMs / maxTime) * size.width, size.height - (it.speedKmh / maxSpeed) * size.height) }
+        drawSeries(rpmPts, DashAmber.copy(alpha = 0.6f))
+        drawSeries(spdPts, DashCyan)
     }
 }
