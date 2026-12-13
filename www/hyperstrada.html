@@ -1,0 +1,1284 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Honda AirBlade 125 - HyperStrada Racing TFT</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --cyan: #00f0ff;
+    --cyan-glow: rgba(0, 240, 255, 0.85);
+    --red: #ff113a;
+    --red-glow: rgba(255, 17, 58, 0.85);
+    --lime: #2aff3d;
+    --lime-glow: rgba(42, 255, 61, 0.85);
+    --amber: #ffaa00;
+    --amber-glow: rgba(255, 170, 0, 0.85);
+    --carbon-bg: #040508;
+    --panel-dark: rgba(8, 12, 20, 0.90);
+    --bezel-color: #121a28;
+    --bezel-border: rgba(0, 240, 255, 0.35);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    background: var(--carbon-bg);
+    color: #fff;
+    font-family: 'Rajdhani', sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* 3D CARBON & WARP BACKGROUND */
+  #fxCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  /* CRT AMBIENT SCANLINE */
+  .crt-vignette {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100vw;
+    height: 100vh;
+    pointer-events: none;
+    z-index: 50;
+    background: 
+      radial-gradient(ellipse at center, transparent 60%, rgba(1, 2, 4, 0.92) 100%),
+      repeating-linear-gradient(0deg, rgba(0, 240, 255, 0.015) 0px, rgba(0, 240, 255, 0.015) 1px, transparent 1px, transparent 4px);
+  }
+
+  /* MAIN DASHBOARD SHELL (100% EDGE TO EDGE) */
+  #tft-viewport {
+    position: relative;
+    z-index: 10;
+    width: 100vw;
+    height: 100vh;
+    display: grid;
+    grid-template-rows: 46px 1fr 50px;
+    padding: 8px 14px 6px;
+    gap: 8px;
+    overflow: hidden;
+    background: 
+      radial-gradient(circle at 50% 30%, rgba(0, 240, 255, 0.09) 0%, rgba(4, 5, 8, 0.98) 75%),
+      repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 1px, transparent 1px, transparent 6px),
+      repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.012) 0px, rgba(255, 255, 255, 0.012) 1px, transparent 1px, transparent 6px);
+  }
+
+  /* ================= 1. TOP HEADER & SHIFT LIGHTS ================= */
+  .top-status-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel-dark);
+    border: 1px solid var(--bezel-border);
+    clip-path: polygon(0 0, 100% 0, calc(100% - 20px) 100%, 20px 100%);
+    padding: 0 20px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 0 25px rgba(0, 0, 0, 0.8), inset 0 0 15px rgba(0, 240, 255, 0.1);
+  }
+
+  .turn-arrow {
+    font-size: 22px;
+    font-weight: 900;
+    color: rgba(255, 255, 255, 0.15);
+    transition: all 0.1s;
+    cursor: pointer;
+  }
+  .turn-arrow.active {
+    color: var(--lime);
+    text-shadow: 0 0 16px var(--lime-glow);
+    animation: blinkLight 0.5s infinite alternate;
+  }
+  @keyframes blinkLight {
+    from { opacity: 0.2; }
+    to { opacity: 1; }
+  }
+
+  /* 12-LED F1 RACING SHIFT LIGHT */
+  .shift-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 4px 14px;
+    border-radius: 12px;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+  }
+  .shift-led {
+    width: clamp(12px, 1.8vw, 20px);
+    height: 9px;
+    background: rgba(255, 255, 255, 0.08);
+    transform: skewX(-24deg);
+    border-radius: 1px;
+    transition: all 0.05s;
+  }
+  .shift-led.green.on  { background: var(--lime); box-shadow: 0 0 12px var(--lime); }
+  .shift-led.amber.on  { background: var(--amber); box-shadow: 0 0 12px var(--amber); }
+  .shift-led.red.on    { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .shift-led.strobe    { background: #ffffff !important; box-shadow: 0 0 22px #ffffff, 0 0 35px var(--red) !important; }
+
+  /* OEM STATUS BADGES */
+  .oem-strip {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+  .oem-tag {
+    color: rgba(255, 255, 255, 0.2);
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .oem-tag.blue  { color: #0088ff; text-shadow: 0 0 10px #0088ff; }
+  .oem-tag.green { color: var(--lime); text-shadow: 0 0 10px var(--lime); }
+  .oem-tag.cyan  { color: var(--cyan); text-shadow: 0 0 10px var(--cyan); }
+  .oem-tag.amber { color: var(--amber); text-shadow: 0 0 10px var(--amber); }
+
+  /* ================= 2. MAIN COCKPIT MATRIX ================= */
+  .cockpit-matrix {
+    display: grid;
+    grid-template-columns: clamp(230px, 24vw, 320px) 1fr clamp(230px, 24vw, 320px);
+    gap: 14px;
+    height: 100%;
+    min-height: 0;
+  }
+
+  /* SLANTED MECHA AERO WINGS */
+  .aero-wing {
+    background: var(--panel-dark);
+    border: 1px solid var(--bezel-border);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 0 30px rgba(0, 0, 0, 0.8), inset 0 0 20px rgba(0, 240, 255, 0.05);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    position: relative;
+    overflow: hidden;
+  }
+  .wing-left {
+    clip-path: polygon(0 0, calc(100% - 24px) 0, 100% 24px, 100% 100%, 0 100%);
+    border-left: 3px solid var(--cyan);
+  }
+  .wing-right {
+    clip-path: polygon(24px 0, 100% 0, 100% 100%, 0 100%, 0 24px);
+    border-right: 3px solid var(--cyan);
+  }
+
+  .wing-title {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+    padding-bottom: 5px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--cyan);
+    letter-spacing: 2px;
+  }
+
+  /* RACING TELEMETRY CARD */
+  .racing-card {
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 6px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .card-top-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 11px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.65);
+    letter-spacing: 1px;
+  }
+  .card-hero-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 10px var(--cyan);
+  }
+
+  /* CHEVRON SLANTED BARS */
+  .blade-bar-track {
+    display: flex;
+    gap: 3px;
+    height: 11px;
+    width: 100%;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 1.5px;
+    border-radius: 2px;
+    border: 1px solid rgba(255, 255, 255, 0.12);
+  }
+  .blade-cell {
+    flex: 1;
+    background: rgba(255, 255, 255, 0.08);
+    transform: skewX(-25deg);
+    border-radius: 1px;
+    transition: background 0.08s;
+  }
+  .blade-cell.active-cyan { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .blade-cell.active-lime { background: var(--lime); box-shadow: 0 0 8px var(--lime); }
+  .blade-cell.active-amber { background: var(--amber); box-shadow: 0 0 8px var(--amber); }
+  .blade-cell.active-red  { background: var(--red); box-shadow: 0 0 12px var(--red); }
+
+  /* GYRO LEAN RADIAL DIAL */
+  .gyro-box {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    background: rgba(0, 0, 0, 0.55);
+    border: 1px dashed rgba(0, 240, 255, 0.35);
+    border-radius: 8px;
+    padding: 6px 12px;
+  }
+  .gyro-text {
+    display: flex;
+    flex-direction: column;
+  }
+  .gyro-label {
+    font-size: 10px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.6);
+    letter-spacing: 1px;
+  }
+  .gyro-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 19px;
+    font-weight: 900;
+    color: var(--cyan);
+    text-shadow: 0 0 10px var(--cyan);
+  }
+  .horizon-meter {
+    width: 44px;
+    height: 44px;
+    border: 2px solid var(--bezel-border);
+    border-radius: 50%;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: radial-gradient(circle, rgba(0, 240, 255, 0.12) 0%, transparent 70%);
+  }
+  .horizon-bar {
+    width: 32px;
+    height: 3px;
+    background: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+    border-radius: 2px;
+    transform: rotate(0deg);
+    transition: transform 0.08s ease;
+  }
+
+  /* 0-60 KM/H SPRINT DRAG TIMER */
+  .sprint-box {
+    background: linear-gradient(135deg, rgba(255, 17, 58, 0.15), rgba(0, 240, 255, 0.15));
+    border: 1px solid var(--bezel-border);
+    border-radius: 6px;
+    padding: 6px 10px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .sprint-label {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--amber);
+  }
+  .sprint-time {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    color: #fff;
+    text-shadow: 0 0 10px var(--amber);
+  }
+
+  /* ================= CENTER STAGE: HYPERSTRADA CLUSTER ================= */
+  .center-stage {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    height: 100%;
+    overflow: hidden;
+  }
+
+  /* DUAL TACHOMETER CANVAS (60FPS VECTOR TACHO & HOLOGRAM) */
+  canvas#tachoCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 2;
+  }
+
+  /* HERO SPEEDOMETER BOX */
+  .hero-speed-box {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    margin-top: 14%;
+  }
+
+  .speed-rpm-header {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(14px, 1.5vw, 19px);
+    font-weight: 900;
+    color: var(--cyan);
+    letter-spacing: 3px;
+    text-shadow: 0 0 12px var(--cyan-glow);
+    margin-bottom: 2px;
+  }
+  .speed-rpm-header span {
+    color: #fff;
+  }
+
+  .speed-giant-number {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(96px, 14vw, 168px);
+    font-weight: 900;
+    font-style: italic;
+    line-height: 0.76;
+    letter-spacing: -6px;
+    background: linear-gradient(180deg, #ffffff 0%, var(--cyan) 65%, var(--red) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 25px var(--cyan-glow)) drop-shadow(0 0 50px rgba(255, 17, 58, 0.45));
+    transition: transform 0.05s ease;
+  }
+  .speed-giant-number.rumble {
+    animation: speedRumble 0.04s infinite alternate;
+  }
+  @keyframes speedRumble {
+    0% { transform: translate(-3px, 1px) skewX(-3deg); }
+    100% { transform: translate(3px, -1px) skewX(2deg); }
+  }
+
+  .speed-unit-tag {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(15px, 1.8vw, 24px);
+    font-weight: 900;
+    letter-spacing: 10px;
+    color: var(--cyan);
+    text-shadow: 0 0 14px var(--cyan);
+    margin-top: 4px;
+  }
+
+  /* CVT POWERBAND BADGE */
+  .cvt-mode-badge {
+    position: relative;
+    z-index: 5;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(0, 0, 0, 0.8);
+    border: 1px solid var(--cyan);
+    border-radius: 20px;
+    padding: 6px 24px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(10px, 1.1vw, 13px);
+    font-weight: 800;
+    letter-spacing: 2px;
+    box-shadow: 0 0 20px var(--cyan-glow);
+    margin-bottom: 6px;
+  }
+  .pulse-led {
+    width: 8px;
+    height: 8px;
+    background: var(--lime);
+    border-radius: 50%;
+    box-shadow: 0 0 10px var(--lime);
+    animation: pulseDot 1.2s infinite alternate;
+  }
+  @keyframes pulseDot {
+    from { opacity: 0.3; transform: scale(0.8); }
+    to { opacity: 1; transform: scale(1.3); }
+  }
+
+  /* ODOMETER BAR */
+  .odo-dual-bar {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+    background: rgba(0, 0, 0, 0.5);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 6px;
+    padding: 6px 10px;
+  }
+  .odo-col {
+    display: flex;
+    flex-direction: column;
+  }
+  .odo-hdr {
+    font-size: 9px;
+    font-weight: 800;
+    color: rgba(255, 255, 255, 0.55);
+    letter-spacing: 1px;
+  }
+  .odo-digits {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  /* ================= 3. BOTTOM CONTROL BAR ================= */
+  .bottom-racing-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--panel-dark);
+    border: 1px solid var(--bezel-border);
+    clip-path: polygon(20px 0, calc(100% - 20px) 0, 100% 100%, 0 100%);
+    padding: 0 24px;
+    backdrop-filter: blur(14px);
+    box-shadow: 0 0 25px rgba(0, 0, 0, 0.8);
+  }
+
+  .ctrl-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .racing-btn {
+    background: rgba(0, 240, 255, 0.08);
+    border: 1px solid var(--bezel-border);
+    color: #fff;
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(9px, 0.9vw, 11px);
+    font-weight: 800;
+    letter-spacing: 1px;
+    padding: 6px 14px;
+    cursor: pointer;
+    transform: skewX(-14deg);
+    transition: all 0.2s;
+  }
+  .racing-btn span {
+    display: inline-block;
+    transform: skewX(14deg);
+  }
+  .racing-btn:hover {
+    background: var(--cyan);
+    color: #000;
+    box-shadow: 0 0 16px var(--cyan-glow);
+  }
+  .racing-btn.active {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+    box-shadow: 0 0 18px var(--red-glow);
+  }
+  .racing-btn.gas-pedal {
+    background: linear-gradient(135deg, rgba(0, 240, 255, 0.3), rgba(255, 17, 58, 0.3));
+    border-color: var(--cyan);
+    color: var(--cyan);
+    font-size: clamp(10px, 1.0vw, 12px);
+    box-shadow: 0 0 14px rgba(0, 240, 255, 0.25);
+  }
+  .racing-btn.gas-pedal:active, .racing-btn.gas-pedal.held {
+    background: linear-gradient(135deg, var(--cyan), var(--red));
+    color: #000;
+    box-shadow: 0 0 28px var(--cyan-glow);
+    transform: skewX(-14deg) scale(0.96);
+  }
+
+  /* TOAST NOTIFICATION */
+  #toast {
+    position: absolute;
+    bottom: 64px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(4, 8, 16, 0.95);
+    border: 1px solid var(--cyan);
+    border-radius: 24px;
+    padding: 6px 24px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--cyan);
+    z-index: 100;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s;
+    box-shadow: 0 0 25px var(--cyan-glow);
+  }
+  #toast.show { opacity: 1; }
+</style>
+</head>
+<body>
+
+<canvas id="fxCanvas"></canvas>
+<div class="crt-vignette"></div>
+
+<div id="tft-viewport">
+
+  <!-- 1. TOP OEM STATUS & SHIFT LIGHTS -->
+  <div class="top-status-header">
+    <div class="turn-arrow" id="sig-left" onclick="toggleSignal('left')">◀</div>
+
+    <!-- 10-LED F1 RACING SHIFT LIGHT -->
+    <div class="shift-strip" id="shift-lights">
+      <div class="shift-led green"></div>
+      <div class="shift-led green"></div>
+      <div class="shift-led green"></div>
+      <div class="shift-led green"></div>
+      <div class="shift-led amber"></div>
+      <div class="shift-led amber"></div>
+      <div class="shift-led amber"></div>
+      <div class="shift-led red"></div>
+      <div class="shift-led red"></div>
+      <div class="shift-led red"></div>
+    </div>
+
+    <!-- HONDA OEM ICONS -->
+    <div class="oem-strip">
+      <div class="oem-tag blue" title="Đèn Pha">HIGH BEAM</div>
+      <div class="oem-tag green" id="ind-idling" title="Idling Stop">IDLING (A)</div>
+      <div class="oem-tag cyan" id="ind-smartkey" title="SmartKey">SMARTKEY</div>
+      <div class="oem-tag green" id="ind-stand" title="Chân Chống">STAND OK</div>
+      <div class="oem-tag" id="ind-fi" title="Check Engine Fi">MIL Fi</div>
+    </div>
+
+    <div class="turn-arrow" id="sig-right" onclick="toggleSignal('right')">▶</div>
+  </div>
+
+  <!-- 2. MAIN COCKPIT MATRIX -->
+  <div class="cockpit-matrix">
+
+    <!-- LEFT AERO WING: ENGINE & DYNAMICS -->
+    <div class="aero-wing wing-left">
+      <div class="wing-title">
+        <span>ENGINE TELEMETRY</span>
+        <span style="font-size:10px; color:var(--lime);">eSP+ 125cc</span>
+      </div>
+
+      <!-- ECT COOLANT TEMP -->
+      <div class="racing-card">
+        <div class="card-top-row">
+          <span>ECT NƯỚC LÀM MÁT</span>
+          <span style="color:var(--lime);">OPTIMAL</span>
+        </div>
+        <div class="card-hero-val" id="val-ect">85°C</div>
+        <div class="blade-bar-track" id="track-ect"></div>
+      </div>
+
+      <!-- 8-CELL FUEL REACTOR -->
+      <div class="racing-card">
+        <div class="card-top-row">
+          <span>BÁO XĂNG ĐIỆN TỬ</span>
+          <span id="val-fuel-pct" style="color:var(--lime); font-weight:900;">85%</span>
+        </div>
+        <div class="blade-bar-track" id="track-fuel"></div>
+      </div>
+
+      <!-- INTAKE AIR TEMP -->
+      <div class="racing-card">
+        <div class="card-top-row">
+          <span>NHIỆT ĐỘ KHÍ NẠP (IAT)</span>
+          <span style="color:var(--cyan);">FI SENSOR</span>
+        </div>
+        <div class="card-hero-val" id="val-iat" style="font-size:17px;">35°C</div>
+      </div>
+
+      <!-- GYROSCOPE LEAN ANGLE -->
+      <div class="gyro-box">
+        <div class="gyro-text">
+          <span class="gyro-label">GÓC NGHIÊNG ÔM CUA</span>
+          <span class="gyro-val" id="val-lean">0° CENTER</span>
+        </div>
+        <div class="horizon-meter">
+          <div class="horizon-bar" id="horizon-bar"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER STAGE: DYNAMIC SPEED & 3D TACHOMETER ARC -->
+    <div class="center-stage" id="center-stage">
+      <canvas id="tachoCanvas"></canvas>
+
+      <div class="hero-speed-box">
+        <div class="speed-rpm-header">RPM <span id="dash-rpm">1,750</span></div>
+        <div class="speed-giant-number" id="hero-speed">0</div>
+        <div class="speed-unit-tag">KM / H</div>
+      </div>
+
+      <!-- CVT POWERBAND BADGE -->
+      <div class="cvt-mode-badge">
+        <div class="pulse-led"></div>
+        <span id="drive-mode-text">HONDA AIRBLADE 125 // CVT DRIVE</span>
+      </div>
+    </div>
+
+    <!-- RIGHT AERO WING: ELECTRICAL & SPRINT -->
+    <div class="aero-wing wing-right">
+      <div class="wing-title">
+        <span id="ble-badge">BLE READY</span>
+        <span style="font-size:10px; color:var(--cyan);">12V SYSTEM</span>
+      </div>
+
+      <!-- BATTERY VOLTAGE -->
+      <div class="racing-card">
+        <div class="card-top-row">
+          <span>BÌNH ĐIỆN ẮC QUY</span>
+          <span style="color:var(--cyan);">CHARGING</span>
+        </div>
+        <div class="card-hero-val" id="val-volt" style="color:var(--cyan);">12.6V</div>
+        <div class="blade-bar-track" id="track-volt"></div>
+      </div>
+
+      <!-- THROTTLE POSITION TPS -->
+      <div class="racing-card">
+        <div class="card-top-row">
+          <span>BƯỚM GA (TPS)</span>
+          <span id="val-tps-pct" style="color:var(--red); font-weight:900;">0%</span>
+        </div>
+        <div class="blade-bar-track" id="track-tps"></div>
+      </div>
+
+      <!-- 0-60 KM/H DRAG SPRINT TIMER -->
+      <div class="sprint-box">
+        <span class="sprint-label">0-60 KM/H DRAG:</span>
+        <span class="sprint-time" id="sprint-timer">--.-- s</span>
+      </div>
+
+      <!-- ODOMETER & O2 LAMBDA -->
+      <div class="odo-dual-bar">
+        <div class="odo-col">
+          <span class="odo-hdr">TRIP A</span>
+          <span class="odo-digits" id="val-trip">34.8 km</span>
+        </div>
+        <div class="odo-col">
+          <span class="odo-hdr">TỔNG ODO</span>
+          <span class="odo-digits" id="val-odo">12,560 km</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <!-- 3. BOTTOM CONTROL BAR -->
+  <div class="bottom-racing-bar">
+    <div class="ctrl-group">
+      <button class="racing-btn active" id="btn-demo" onclick="toggleDemo()"><span>CHẾ ĐỘ DEMO</span></button>
+      <button class="racing-btn gas-pedal" id="btn-throttle" onmousedown="startThrottle()" onmouseup="stopThrottle()" ontouchstart="startThrottle(event)" ontouchend="stopThrottle(event)"><span>⚡ NẸT GA THỐC (GIỮ)</span></button>
+      <button class="racing-btn" id="btn-audio" onclick="toggleAudio()"><span>ÂM THANH PÔ</span></button>
+      <button class="racing-btn" id="btn-voice" onclick="toggleVoice()"><span>GIỌNG NÓI AI</span></button>
+    </div>
+
+    <div class="ctrl-group">
+      <button class="racing-btn" id="btn-ble" onclick="connectBLE()"><span>KẾT NỐI BLE (ESP32)</span></button>
+      <button class="racing-btn" onclick="toggleFullscreen()"><span>TOÀN MÀN HÌNH</span></button>
+    </div>
+  </div>
+
+  <div id="toast">ĐANG QUÉT MẠCH ESP32-S3 (Honda_AB2025_Dash)...</div>
+</div>
+
+<script>
+  // ================= 1. BUILD CHEVRON CELLS =================
+  function makeCells(trackId, count) {
+    const el = document.getElementById(trackId);
+    const arr = [];
+    for (let i = 0; i < count; i++) {
+      const c = document.createElement('div');
+      c.className = 'blade-cell';
+      el.appendChild(c);
+      arr.push(c);
+    }
+    return arr;
+  }
+  const ectCells = makeCells('track-ect', 12);
+  const fuelCells = makeCells('track-fuel', 12);
+  const voltCells = makeCells('track-volt', 12);
+  const tpsCells = makeCells('track-tps', 12);
+
+  const shiftLeds = Array.from(document.querySelectorAll('.shift-led'));
+
+  // ================= 2. TELEMETRY STATE =================
+  const state = {
+    speed: 0,
+    targetSpeed: 0,
+    rpm: 1750,
+    targetRpm: 1750,
+    ect: 85,
+    volt: 12.6,
+    tps: 0,
+    targetTps: 0,
+    iat: 35,
+    o2: 0.98,
+    fuel: 85,
+    trip: 34.8,
+    odo: 12560,
+    leanAngle: 0,
+    demoMode: true,
+    isThrottling: false,
+    audioEnabled: false,
+    voiceEnabled: true,
+    bleConnected: false,
+    sprintStartTime: null,
+    sprintRecord: null
+  };
+
+  const heroSpeedEl = document.getElementById('hero-speed');
+  const dashRpmEl = document.getElementById('dash-rpm');
+  const driveModeText = document.getElementById('drive-mode-text');
+  const valEctEl = document.getElementById('val-ect');
+  const valFuelPctEl = document.getElementById('val-fuel-pct');
+  const valIatEl = document.getElementById('val-iat');
+  const valVoltEl = document.getElementById('val-volt');
+  const valTpsPctEl = document.getElementById('val-tps-pct');
+  const valLeanEl = document.getElementById('val-lean');
+  const horizonBarEl = document.getElementById('horizon-bar');
+  const sprintTimerEl = document.getElementById('sprint-timer');
+  const toastEl = document.getElementById('toast');
+  const bleBadgeEl = document.getElementById('ble-badge');
+
+  // ================= 3. 3D SYNTHWAVE WARP & PARTICLE ENGINE =================
+  const fxCanvas = document.getElementById('fxCanvas');
+  const fCtx = fxCanvas.getContext('2d');
+  let warpParticles = [];
+
+  function initFxCanvas() {
+    const dpr = window.devicePixelRatio || 1;
+    fxCanvas.width = window.innerWidth * dpr;
+    fxCanvas.height = window.innerHeight * dpr;
+    fCtx.scale(dpr, dpr);
+
+    warpParticles = [];
+    for (let i = 0; i < 90; i++) {
+      warpParticles.push({
+        x: (Math.random() - 0.5) * window.innerWidth * 1.5,
+        y: (Math.random() - 0.5) * window.innerHeight * 1.5,
+        z: Math.random() * 800 + 40
+      });
+    }
+  }
+  window.addEventListener('resize', initFxCanvas);
+  setTimeout(initFxCanvas, 50);
+
+  function drawFxBackground(speed) {
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    fCtx.fillStyle = 'rgba(4, 5, 8, 0.28)';
+    fCtx.fillRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h / 2;
+    const speedMult = (speed * 0.16 + 1.2);
+
+    fCtx.save();
+    for (let p of warpParticles) {
+      p.z -= speedMult * 6.5;
+      if (p.z <= 10) {
+        p.z = 800;
+        p.x = (Math.random() - 0.5) * w * 1.5;
+        p.y = (Math.random() - 0.5) * h * 1.5;
+      }
+
+      const k = 400 / p.z;
+      const px = cx + p.x * k;
+      const py = cy + p.y * k;
+      const size = Math.max(1, (1 - p.z / 800) * 3.5);
+
+      if (px >= 0 && px <= w && py >= 0 && py <= h) {
+        fCtx.fillStyle = p.z < 280 ? '#ff113a' : '#00f0ff';
+        fCtx.beginPath();
+        fCtx.arc(px, py, size, 0, Math.PI * 2);
+        fCtx.fill();
+      }
+    }
+    fCtx.restore();
+  }
+
+  // ================= 4. DUAL TACHOMETER VECTOR CANVAS =================
+  const tachoCanvas = document.getElementById('tachoCanvas');
+  const tCtx = tachoCanvas.getContext('2d');
+
+  function resizeTachoCanvas() {
+    const rect = tachoCanvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    tachoCanvas.width = rect.width * dpr;
+    tachoCanvas.height = rect.height * dpr;
+    tCtx.scale(dpr, dpr);
+  }
+  window.addEventListener('resize', resizeTachoCanvas);
+  setTimeout(resizeTachoCanvas, 50);
+
+  function drawTachometerArc(rpm, speed) {
+    const rect = tachoCanvas.getBoundingClientRect();
+    const w = rect.width;
+    const h = rect.height;
+    tCtx.clearRect(0, 0, w, h);
+
+    const cx = w / 2;
+    const cy = h * 0.74;
+    const radius = Math.min(w * 0.40, h * 0.64);
+
+    const startAngle = Math.PI * 0.84;
+    const endAngle = Math.PI * 2.16;
+    const totalAngle = endAngle - startAngle;
+
+    // 1. Dual Angled Outer Bezel Guards
+    tCtx.save();
+    tCtx.lineWidth = 2.5;
+    tCtx.strokeStyle = 'rgba(0, 240, 255, 0.45)';
+    tCtx.shadowColor = 'rgba(0, 240, 255, 0.6)';
+    tCtx.shadowBlur = 12;
+
+    // Left Guard
+    tCtx.beginPath();
+    tCtx.moveTo(cx - radius - 16, cy - 10);
+    tCtx.lineTo(cx - radius - 26, cy - 45);
+    tCtx.lineTo(cx - radius - 26, cy - 125);
+    tCtx.lineTo(cx - radius - 10, cy - 165);
+    tCtx.stroke();
+
+    // Right Guard
+    tCtx.beginPath();
+    tCtx.moveTo(cx + radius + 16, cy - 10);
+    tCtx.lineTo(cx + radius + 26, cy - 45);
+    tCtx.lineTo(cx + radius + 26, cy - 125);
+    tCtx.lineTo(cx + radius + 10, cy - 165);
+    tCtx.stroke();
+    tCtx.restore();
+
+    // 2. Track Arc
+    tCtx.beginPath();
+    tCtx.arc(cx, cy, radius, startAngle, endAngle, false);
+    tCtx.lineWidth = 15;
+    tCtx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    tCtx.lineCap = 'round';
+    tCtx.stroke();
+
+    // 3. Calibrated 0..10 Ticks
+    const numTicks = 40;
+    for (let i = 0; i <= numTicks; i++) {
+      const frac = i / numTicks;
+      const angle = startAngle + frac * totalAngle;
+      const isMajor = (i % 4 === 0);
+      const tickLen = isMajor ? 18 : 8;
+
+      const x1 = cx + Math.cos(angle) * (radius - 12);
+      const y1 = cy + Math.sin(angle) * (radius - 12);
+      const x2 = cx + Math.cos(angle) * (radius - 12 - tickLen);
+      const y2 = cy + Math.sin(angle) * (radius - 12 - tickLen);
+
+      tCtx.beginPath();
+      tCtx.moveTo(x1, y1);
+      tCtx.lineTo(x2, y2);
+      tCtx.lineWidth = isMajor ? 2.5 : 1.2;
+
+      if (frac > 0.8) {
+        tCtx.strokeStyle = 'rgba(255, 17, 58, 0.8)';
+      } else if (frac > 0.5) {
+        tCtx.strokeStyle = 'rgba(255, 170, 0, 0.7)';
+      } else {
+        tCtx.strokeStyle = 'rgba(0, 240, 255, 0.6)';
+      }
+      tCtx.stroke();
+
+      if (isMajor) {
+        const num = (i / 4);
+        const tx = cx + Math.cos(angle) * (radius - 40);
+        const ty = cy + Math.sin(angle) * (radius - 40);
+        tCtx.font = '800 12px Orbitron, sans-serif';
+        tCtx.fillStyle = frac > 0.8 ? '#ff113a' : 'rgba(255, 255, 255, 0.8)';
+        tCtx.textAlign = 'center';
+        tCtx.textBaseline = 'middle';
+        tCtx.fillText(num, tx, ty);
+      }
+    }
+
+    // 4. Dynamic RPM Sweeping Arc
+    const rpmFrac = Math.min(1, Math.max(0, (rpm - 1000) / 9000));
+    if (rpmFrac > 0) {
+      const activeEnd = startAngle + rpmFrac * totalAngle;
+
+      const grad = tCtx.createLinearGradient(cx - radius, cy, cx + radius, cy);
+      grad.addColorStop(0, '#00f0ff');
+      grad.addColorStop(0.5, '#2aff3d');
+      grad.addColorStop(0.75, '#ffaa00');
+      grad.addColorStop(1, '#ff113a');
+
+      tCtx.save();
+      tCtx.beginPath();
+      tCtx.arc(cx, cy, radius, startAngle, activeEnd, false);
+      tCtx.lineWidth = 15;
+      tCtx.strokeStyle = grad;
+      tCtx.lineCap = 'round';
+      tCtx.shadowColor = rpmFrac > 0.8 ? '#ff113a' : '#00f0ff';
+      tCtx.shadowBlur = 22;
+      tCtx.stroke();
+      tCtx.restore();
+
+      // Glowing Needle Head Marker
+      const nx = cx + Math.cos(activeEnd) * radius;
+      const ny = cy + Math.sin(activeEnd) * radius;
+      tCtx.save();
+      tCtx.beginPath();
+      tCtx.arc(nx, ny, 11, 0, Math.PI * 2);
+      tCtx.fillStyle = '#ffffff';
+      tCtx.shadowColor = '#ffffff';
+      tCtx.shadowBlur = 24;
+      tCtx.fill();
+      tCtx.restore();
+    }
+  }
+
+  // ================= 5. SYNTHESIZED RACING EXHAUST AUDIO ENGINE =================
+  let audioCtx = null;
+  let oscSaw = null;
+  let oscTri = null;
+  let gainNode = null;
+  let filterNode = null;
+
+  function initAudio() {
+    if (audioCtx) return;
+    try {
+      const AudioClass = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioClass();
+
+      gainNode = audioCtx.createGain();
+      gainNode.gain.setValueAtTime(0.001, audioCtx.currentTime);
+
+      filterNode = audioCtx.createBiquadFilter();
+      filterNode.type = 'lowpass';
+      filterNode.frequency.setValueAtTime(320, audioCtx.currentTime);
+
+      oscSaw = audioCtx.createOscillator();
+      oscSaw.type = 'sawtooth';
+      oscSaw.frequency.setValueAtTime(50, audioCtx.currentTime);
+
+      oscTri = audioCtx.createOscillator();
+      oscTri.type = 'triangle';
+      oscTri.frequency.setValueAtTime(25, audioCtx.currentTime);
+
+      oscSaw.connect(filterNode);
+      oscTri.connect(filterNode);
+      filterNode.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+
+      oscSaw.start();
+      oscTri.start();
+    } catch(e) {}
+  }
+
+  function updateAudio(rpm) {
+    if (!audioCtx || !state.audioEnabled) return;
+    const baseFreq = (rpm / 60) * 1.6;
+    const now = audioCtx.currentTime;
+    oscSaw.frequency.setTargetAtTime(Math.max(32, baseFreq), now, 0.05);
+    oscTri.frequency.setTargetAtTime(Math.max(16, baseFreq * 0.5), now, 0.05);
+    filterNode.frequency.setTargetAtTime(260 + (rpm * 0.42), now, 0.05);
+    const vol = state.isThrottling ? 0.30 : 0.06;
+    gainNode.gain.setTargetAtTime(vol, now, 0.05);
+  }
+
+  function toggleAudio() {
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    state.audioEnabled = !state.audioEnabled;
+    document.getElementById('btn-audio').classList.toggle('active', state.audioEnabled);
+    if (!state.audioEnabled && gainNode) {
+      gainNode.gain.setTargetAtTime(0.0001, audioCtx.currentTime, 0.1);
+    }
+  }
+
+  // ================= 6. JARVIS VOICE =================
+  function speakJarvis(text) {
+    if (!state.voiceEnabled || !('speechSynthesis' in window)) return;
+    try {
+      window.speechSynthesis.cancel();
+      const u = new SpeechSynthesisUtterance(text);
+      u.lang = 'vi-VN';
+      u.rate = 1.05;
+      window.speechSynthesis.speak(u);
+    } catch(e) {}
+  }
+
+  function toggleVoice() {
+    state.voiceEnabled = !state.voiceEnabled;
+    document.getElementById('btn-voice').classList.toggle('active', state.voiceEnabled);
+    if (state.voiceEnabled) speakJarvis('Hệ thống HyperStrada đã sẵn sàng');
+  }
+
+  // ================= 7. GYROSCOPE ORIENTATION =================
+  if (window.DeviceOrientationEvent) {
+    window.addEventListener('deviceorientation', (e) => {
+      if (e.gamma !== null && !state.demoMode) {
+        state.leanAngle = Math.round(e.gamma);
+      }
+    });
+  }
+
+  let activeSignal = null;
+  function toggleSignal(side) {
+    const leftEl = document.getElementById('sig-left');
+    const rightEl = document.getElementById('sig-right');
+    if (activeSignal === side) {
+      activeSignal = null;
+      leftEl.classList.remove('active');
+      rightEl.classList.remove('active');
+    } else {
+      activeSignal = side;
+      leftEl.classList.toggle('active', side === 'left');
+      rightEl.classList.toggle('active', side === 'right');
+    }
+  }
+
+  // ================= 8. MAIN 60FPS SIMULATION LOOP =================
+  let demoTimer = 0;
+  function hyperLoop() {
+    if (state.demoMode && !state.bleConnected) {
+      if (state.isThrottling) {
+        state.targetTps = 95;
+        state.targetRpm = 9100;
+        state.targetSpeed = 112;
+        state.leanAngle = 20;
+
+        // Sprint 0-60 timer
+        if (!state.sprintStartTime && state.speed < 10) {
+          state.sprintStartTime = performance.now();
+        } else if (state.sprintStartTime && state.speed >= 60 && !state.sprintRecord) {
+          state.sprintRecord = ((performance.now() - state.sprintStartTime) / 1000).toFixed(2);
+          sprintTimerEl.textContent = state.sprintRecord + ' s (RECORD!)';
+          speakJarvis('Gia tốc 0 lên 60: ' + state.sprintRecord + ' giây');
+        } else if (state.sprintStartTime && !state.sprintRecord) {
+          sprintTimerEl.textContent = ((performance.now() - state.sprintStartTime) / 1000).toFixed(2) + ' s';
+        }
+
+      } else {
+        demoTimer += 0.035;
+        const cycle = Math.sin(demoTimer);
+        if (cycle > 0) {
+          state.targetSpeed = Math.floor(cycle * 70);
+          state.targetRpm = 1750 + Math.floor(cycle * 5200);
+          state.targetTps = Math.floor(cycle * 42);
+          state.leanAngle = Math.floor(Math.sin(demoTimer * 1.5) * 15);
+        } else {
+          state.targetSpeed = 0;
+          state.targetRpm = 1750 + Math.floor(Math.sin(demoTimer * 3) * 60);
+          state.targetTps = 0;
+          state.leanAngle = 0;
+          state.sprintStartTime = null;
+          state.sprintRecord = null;
+        }
+      }
+    }
+
+    state.speed += (state.targetSpeed - state.speed) * 0.12;
+    state.rpm += (state.targetRpm - state.rpm) * 0.15;
+    state.tps += (state.targetTps - state.tps) * 0.2;
+
+    const curSpeed = Math.round(state.speed);
+    const curRpm = Math.round(state.rpm);
+    const curTps = Math.round(state.tps);
+
+    // Hero speed display
+    heroSpeedEl.textContent = curSpeed;
+    dashRpmEl.textContent = curRpm.toLocaleString();
+
+    if (curSpeed > 80 || curRpm > 7500) {
+      heroSpeedEl.classList.add('rumble');
+    } else {
+      heroSpeedEl.classList.remove('rumble');
+    }
+
+    if (curRpm > 7500) {
+      driveModeText.textContent = 'HONDA AIRBLADE // HYPER BOOST (eSP+)';
+    } else if (curSpeed > 0) {
+      driveModeText.textContent = 'HONDA AIRBLADE 125 // CVT DRIVE';
+    } else {
+      driveModeText.textContent = 'HONDA AIRBLADE // PGM-FI IDLE READY';
+    }
+
+    // Draw background & Tachometer Arc
+    drawFxBackground(curSpeed);
+    drawTachometerArc(curRpm, curSpeed);
+
+    // Shift Light Strip
+    const shiftFrac = Math.min(1, Math.max(0, (curRpm - 2000) / 7500));
+    const activeLeds = Math.round(shiftFrac * 10);
+    const isOverRev = curRpm >= 8600;
+
+    shiftLeds.forEach((led, idx) => {
+      led.classList.remove('on', 'strobe');
+      if (isOverRev) {
+        led.classList.add('strobe');
+      } else if (idx < activeLeds) {
+        led.classList.add('on');
+      }
+    });
+
+    // Left Wing (ECT, Fuel, Lean)
+    valEctEl.textContent = state.ect + '°C';
+    const activeEct = Math.round((state.ect / 120) * 12);
+    ectCells.forEach((c, i) => {
+      c.className = 'blade-cell';
+      if (i < activeEct) c.classList.add(state.ect > 100 ? 'active-red' : 'active-lime');
+    });
+
+    valFuelPctEl.textContent = state.fuel + '%';
+    const activeFuel = Math.round((state.fuel / 100) * 12);
+    fuelCells.forEach((c, i) => {
+      c.className = 'blade-cell';
+      if (i < activeFuel) c.classList.add(state.fuel <= 20 ? 'active-red' : 'active-lime');
+    });
+
+    valLeanEl.textContent = Math.abs(state.leanAngle) + '° ' + (state.leanAngle > 2 ? 'R' : state.leanAngle < -2 ? 'L' : 'CENTER');
+    horizonBarEl.style.transform = `rotate(${state.leanAngle}deg)`;
+
+    // Right Wing (Volt, TPS)
+    valVoltEl.textContent = state.volt.toFixed(1) + 'V';
+    const activeVolt = Math.round(Math.max(0, ((state.volt - 10) / 5) * 12));
+    voltCells.forEach((c, i) => {
+      c.className = 'blade-cell';
+      if (i < activeVolt) c.classList.add('active-cyan');
+    });
+
+    valTpsPctEl.textContent = curTps + '%';
+    const activeTps = Math.round((curTps / 100) * 12);
+    tpsCells.forEach((c, i) => {
+      c.className = 'blade-cell';
+      if (i < activeTps) c.classList.add('active-red');
+    });
+
+    updateAudio(curRpm);
+
+    requestAnimationFrame(hyperLoop);
+  }
+
+  function startThrottle(e) {
+    if (e) e.preventDefault();
+    initAudio();
+    state.isThrottling = true;
+    document.getElementById('btn-throttle').classList.add('held');
+  }
+
+  function stopThrottle(e) {
+    if (e) e.preventDefault();
+    state.isThrottling = false;
+    document.getElementById('btn-throttle').classList.remove('held');
+  }
+
+  function toggleDemo() {
+    state.demoMode = !state.demoMode;
+    document.getElementById('btn-demo').classList.toggle('active', state.demoMode);
+    if (!state.demoMode) {
+      state.targetSpeed = 0;
+      state.targetRpm = 1750;
+      state.targetTps = 0;
+      state.leanAngle = 0;
+    }
+  }
+
+  const BLE_SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+  const BLE_CHAR_UUID    = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+
+  async function connectBLE() {
+    if (!navigator.bluetooth) {
+      showToast('Trình duyệt không hỗ trợ Web Bluetooth! Dùng Chrome Android.');
+      return;
+    }
+    try {
+      showToast('Đang tìm Bluetooth Honda_AB2025_Dash...');
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'Honda_AB2025' }],
+        optionalServices: [BLE_SERVICE_UUID]
+      });
+
+      showToast('Đang kết nối GATT Server...');
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(BLE_SERVICE_UUID);
+      const char = await service.getCharacteristic(BLE_CHAR_UUID);
+
+      await char.startNotifications();
+      char.addEventListener('characteristicvaluechanged', (e) => {
+        const v = e.target.value;
+        if (v.byteLength < 12) return;
+        state.targetRpm = v.getUint16(0, true);
+        state.targetSpeed = v.getUint8(2);
+        state.ect = v.getInt8(3);
+        state.targetTps = v.getUint8(4);
+        state.volt = v.getUint16(5, true) / 100.0;
+        state.o2 = v.getUint16(7, true) / 1000.0;
+        state.leanAngle = v.getInt8(9);
+      });
+
+      state.bleConnected = true;
+      state.demoMode = false;
+      document.getElementById('btn-ble').classList.add('active');
+      document.getElementById('btn-demo').classList.remove('active');
+      bleBadgeEl.textContent = 'BLE CONNECTED';
+      bleBadgeEl.style.color = 'var(--lime)';
+      showToast('ĐÃ KẾT NỐI ESP32-S3 ECU!');
+      speakJarvis('Kết nối ECU thành công. Chúc bạn có chuyến đi an toàn.');
+    } catch(err) {
+      showToast('Lỗi kết nối: ' + err.message);
+    }
+  }
+
+  function showToast(msg) {
+    toastEl.textContent = msg;
+    toastEl.classList.add('show');
+    setTimeout(() => toastEl.classList.remove('show'), 3500);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  window.addEventListener('DOMContentLoaded', () => {
+    requestAnimationFrame(hyperLoop);
+    setTimeout(() => {
+      speakJarvis('Hệ thống đồng hồ điện tử HyperStrada AirBlade đã khởi động.');
+    }, 1000);
+  });
+</script>
+</body>
+</html>

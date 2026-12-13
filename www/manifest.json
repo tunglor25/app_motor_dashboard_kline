@@ -1,0 +1,16 @@
+{
+  "name": "AirBlade 125 // 2025 Special ECU Dashboard",
+  "short_name": "AB125 Dash",
+  "start_url": "./index.html",
+  "display": "fullscreen",
+  "background_color": "#07080b",
+  "theme_color": "#07080b",
+  "orientation": "any",
+  "icons": [
+    {
+      "src": "img/logos/honda.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

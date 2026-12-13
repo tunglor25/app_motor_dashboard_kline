@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <title>Lịch sử hành trình · Air Blade 125</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app-theme.css">
+  <script src="js/app_shell.js"></script>
+  <script src="js/trip_tracker.js"></script>
+  <script src="js/ios_statusbar.js"></script>
+  <style>
+    .summary-bar {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .trip-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .trip-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hair);
+      border-radius: var(--radius-md);
+      padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .trip-card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-bottom: 8px;
+      border-bottom: 1px solid var(--border-hair);
+    }
+    .trip-id-link {
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent);
+      text-decoration: none;
+    }
+    .trip-date {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .trip-stats {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .trip-stat-item { display: flex; flex-direction: column; gap: 2px; }
+    .trip-stat-lbl { font-size: 11px; color: var(--text-secondary); }
+    .trip-stat-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; }
+    .trip-card-actions {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+    }
+    .trip-card-actions .btn { min-height: 40px; padding: 6px 12px; font-size: 13px; }
+    .empty-card {
+      text-align: center;
+      padding: 32px 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+    }
+    .empty-title { font-family: var(--font-display); font-size: 17px; font-weight: 700; }
+    .empty-desc { font-size: 13px; color: var(--text-secondary); max-width: 300px; }
+  </style>
+</head>
+<body>
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button type="button" class="icon-btn" onclick="AppShell.goBack()" aria-label="Quay lại">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="topbar-title-wrap">
+      <div class="topbar-title">Lịch sử hành trình</div>
+      <div class="topbar-sub">Chuyến đi GPS &amp; ECU đã lưu</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="Đổi giao diện Ngày hoặc Đêm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+      <span data-theme-label>Đêm</span>
+    </button>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <section class="summary-bar" aria-label="Thống kê tổng hợp">
+    <div class="metric-tile"><span class="metric-lbl">Số chuyến</span><span class="metric-val" id="sumCount">0</span></div>
+    <div class="metric-tile"><span class="metric-lbl">Tổng km</span><span class="metric-val" id="sumDist">0.0</span></div>
+    <div class="metric-tile"><span class="metric-lbl">Đỉnh km/h</span><span class="metric-val" id="sumMax">--</span></div>
+  </section>
+
+  <section class="trip-list" id="tripList" aria-label="Danh sách chuyến đi"></section>
+</main>
+
+<script>
+  AppShell.renderDock('trips');
+
+  function formatTime(ms) {
+    const totalSeconds = Math.floor(Math.max(0, ms) / 1000);
+    const hours = Math.floor(totalSeconds / 3600);
+    const minutes = Math.floor((totalSeconds % 3600) / 60);
+    const seconds = totalSeconds % 60;
+    return hours > 0 ? `${hours}h ${minutes}m` : `${minutes}m ${seconds}s`;
+  }
+
+  function formatDate(ts) {
+    const d = new Date(ts);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  function renderList() {
+    const listEl = document.getElementById('tripList');
+    const trips = TripTracker.getAllTrips();
+
+    document.getElementById('sumCount').textContent = String(trips.length);
+    const totalKm = trips.reduce((acc, t) => acc + (t.totalDistance || 0), 0);
+    document.getElementById('sumDist').textContent = totalKm.toFixed(1);
+    const topMax = trips.reduce((m, t) => Math.max(m, Math.round(t.maxSpeedECU || 0)), 0);
+    document.getElementById('sumMax').textContent = topMax > 0 ? String(topMax) : '--';
+
+    listEl.innerHTML = '';
+    if (trips.length === 0) {
+      listEl.innerHTML = `
+        <div class="panel empty-card">
+          <div class="empty-title">Chưa có chuyến đi nào được lưu</div>
+          <p class="empty-desc">Mở màn hình Đồng hồ và bấm "Ghi hành trình" để ghi lại lộ trình GPS cùng thông số ECU.</p>
+          <button type="button" class="btn btn-primary" onclick="AppShell.navigate('dash')">Về buồng lái</button>
+        </div>`;
+      return;
+    }
+
+    trips.forEach((trip, index) => {
+      const tripNum = trips.length - index;
+      const card = document.createElement('article');
+      card.className = 'trip-card';
+      card.innerHTML = `
+        <div class="trip-card-head">
+          <a class="trip-id-link" href="trip_result.html?id=${encodeURIComponent(trip.id)}">Chuyến #${tripNum}</a>
+          <span class="trip-date">${formatDate(trip.startTime)}</span>
+        </div>
+        <div class="trip-stats">
+          <div class="trip-stat-item"><span class="trip-stat-lbl">Quãng đường</span><span class="trip-stat-val">${Number(trip.totalDistance || 0).toFixed(1)} km</span></div>
+          <div class="trip-stat-item"><span class="trip-stat-lbl">Thời gian</span><span class="trip-stat-val">${formatTime(trip.duration)}</span></div>
+          <div class="trip-stat-item"><span class="trip-stat-lbl">Tốc độ tối đa</span><span class="trip-stat-val">${Math.round(trip.maxSpeedECU || 0)} km/h</span></div>
+          <div class="trip-stat-item"><span class="trip-stat-lbl">Tốc độ trung bình</span><span class="trip-stat-val">${Math.round(trip.avgSpeedECU || 0)} km/h</span></div>
+        </div>
+        <div class="trip-card-actions">
+          <button type="button" class="btn btn-crimson" data-del="${trip.id}">Xóa</button>
+          <a class="btn btn-primary" href="trip_result.html?id=${encodeURIComponent(trip.id)}">Xem bản đồ</a>
+        </div>
+      `;
+
+      card.querySelector('[data-del]').addEventListener('click', () => {
+        if (confirm(`Xóa Chuyến #${tripNum}?`)) {
+          TripTracker.deleteTrip(trip.id);
+          renderList();
+        }
+      });
+      listEl.appendChild(card);
+    });
+  }
+
+  document.addEventListener('DOMContentLoaded', renderList);
+</script>
+</body>
+</html>

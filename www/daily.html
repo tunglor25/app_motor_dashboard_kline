@@ -1,0 +1,809 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>Daily Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <style>
+        :root {
+            --cyan: #2BE7FF;
+            --cyan-glow: 0 0 10px #2BE7FF, 0 0 20px #2BE7FF;
+            --bg-grad: radial-gradient(circle at center, #061924 0%, #02080d 100%);
+        }
+        html.light-theme {
+            --cyan: #008eb3;
+            --cyan-glow: none;
+            --bg-grad: radial-gradient(circle at center, #f4f6f8 0%, #e5e7eb 100%);
+            background: #e5e7eb;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0;
+            -webkit-user-select: none; user-select: none;
+            -webkit-touch-callout: none;
+            -webkit-tap-highlight-color: transparent;
+            -webkit-text-size-adjust: none;
+        }
+        html { overflow: hidden; position: fixed; width: 100%; height: 100%; background: #02080d; }
+        body {
+            background-color: #0d1115;
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            height: 100vh;
+            width: 100vw;
+            overflow: hidden;
+            display: flex;
+            flex-direction: row;
+            padding-top: env(safe-area-inset-top, 0px);
+            padding-bottom: env(safe-area-inset-bottom, 0px);
+            padding-left: env(safe-area-inset-left, 0px);
+            padding-right: env(safe-area-inset-right, 0px);
+            touch-action: none;
+            overscroll-behavior: none;
+            position: fixed; top: 0; left: 0;
+        }
+        .app-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            position: relative;
+            padding-top: 40px;
+        }
+        .vignette {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+            background-size: 14px 14px;
+            box-shadow: inset 0 0 120px rgba(0,0,0,0.9);
+            pointer-events: none; z-index: 10;
+        }
+        .bg-glow {
+            position: absolute; top: 0; left: 0; width: 100%; height: 100%;
+            background: radial-gradient(circle at 50% 0%, rgba(30, 144, 255, 0.1) 0%, transparent 60%);
+            z-index: 1; pointer-events: none;
+        }
+        .top-bar {
+            width: 100%; display: flex; justify-content: space-between; align-items: center; padding: 8px 20px;
+            position: absolute; top: 0; z-index: 5;
+        }
+        #clock {
+            font-size: 24px; font-weight: 700; color: var(--cyan); text-shadow: var(--cyan-glow);
+            font-family: 'Share Tech Mono';
+        }
+        .cluster {
+            position: relative;
+            width: 100vw;
+            max-width: 800px;
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin: 0 auto;
+        }
+        .svg-container {
+            width: 100%; height: 100%; overflow: visible;
+        }
+        .active-arc {
+            transition: stroke-dashoffset 0.1s linear;
+        }
+        .daily-readout {
+            position: absolute; left: 50%; top: 55%; transform: translate(-50%, -50%);
+            display: flex; flex-direction: column; align-items: center;
+        }
+        .daily-speed {
+            display: flex; align-items: baseline;
+        }
+        .daily-speed span {
+            font-family: 'Share Tech Mono'; font-size: min(16vh, 90px);
+            color: var(--cyan); text-shadow: var(--cyan-glow); line-height: 1;
+        }
+        .daily-speed small {
+            font-size: 20px; color: var(--cyan); margin-left: 5px; opacity: 0.8;
+        }
+        .daily-rpm-val {
+            font-family: 'Share Tech Mono'; font-size: 24px; color: var(--cyan);
+            text-shadow: var(--cyan-glow); margin-top: 5px;
+        }
+        .lcd-panel {
+            display: flex;
+            padding: 6px 0;
+            z-index: 5;
+            flex: 1;
+        }
+        .lcd-box {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            border-right: 1px solid rgba(43,231,255,0.2);
+        }
+        .lcd-box:last-child { border-right: none; }
+        .lcd-lbl {
+            font-family: 'Share Tech Mono'; font-size: 10px; color: var(--cyan); opacity: 0.6;
+        }
+        .lcd-val {
+            font-family: 'Share Tech Mono'; font-size: min(26px, 5vh); color: var(--cyan); text-shadow: var(--cyan-glow);
+        }
+        .bottom-bar {
+            position: absolute; bottom: 0; left: 0; right: 0;
+            display: flex; align-items: stretch;
+            z-index: 5;
+            background: rgba(0,8,13,0.9);
+            border-top: 1px solid rgba(43,231,255,0.15);
+        }
+        .btn-bottom {
+            background: none; border: none; color: var(--cyan); opacity: 0.5; font-family: 'Share Tech Mono';
+            font-size: 14px; font-weight: 600; letter-spacing: 2px;
+            padding: 10px 16px; cursor: pointer; flex-shrink: 0;
+        }
+        .btn-bottom:active { opacity: 1; }
+        .btn-gear {
+          width: 32px;
+          height: 32px;
+          border-radius: 8px;
+          background: rgba(255,255,255,0.06);
+          border: 1px solid rgba(255,255,255,0.1);
+          color: rgba(255,255,255,0.5);
+          font-size: 16px;
+          cursor: pointer;
+          z-index: 20;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          flex-shrink: 0;
+        }
+        .btn-gear:active { background: rgba(43,231,255,0.15); color: #2BE7FF; }
+
+        /* Speed Limit Sign */
+        .speed-limit-sign {
+            position: absolute;
+            top: 60px; right: 20px;
+            width: 50px; height: 50px;
+            border-radius: 50%;
+            border: 4px solid #ff2130;
+            background: rgba(255,255,255,0.95);
+            display: flex; align-items: center; justify-content: center;
+            box-shadow: 0 0 12px rgba(255,33,48,0.4), 0 4px 8px rgba(0,0,0,0.5);
+            z-index: 20;
+            transition: opacity 0.3s, transform 0.3s;
+        }
+        .speed-limit-sign.hidden { opacity: 0; transform: scale(0.5); pointer-events: none; }
+        .speed-limit-sign.overspeed { animation: overspeedPulse 0.5s infinite alternate; }
+        @keyframes overspeedPulse {
+            0% { box-shadow: 0 0 12px rgba(255,33,48,0.4); }
+            100% { box-shadow: 0 0 30px rgba(255,33,48,0.9), 0 0 60px rgba(255,33,48,0.3); }
+        }
+        .speed-limit-val { font-family: 'Inter', sans-serif; font-size: 16px; font-weight: 900; color: #111; }
+        
+        /* Aggressive Screen Warning */
+        @keyframes screenFlash {
+            0% { box-shadow: inset 0 0 120px rgba(0,0,0,0.9); }
+            50% { box-shadow: inset 0 0 150px rgba(255,33,48,0.5); }
+            100% { box-shadow: inset 0 0 120px rgba(0,0,0,0.9); }
+        }
+        .vignette.alert-flash {
+            animation: screenFlash 0.5s infinite;
+        }
+        .speed-alert {
+            color: var(--red) !important;
+            text-shadow: 0 0 40px rgba(255,33,48,0.9) !important;
+            animation: speedPulse 0.5s infinite alternate;
+        }
+        @keyframes speedPulse {
+            from { transform: scale(1); }
+            to { transform: scale(1.05); }
+        }
+
+        /* GPS Speed Display */
+        .gps-speed-line {
+            margin-top: 6px;
+            display: flex; align-items: center; justify-content: center; gap: 8px;
+            font-family: 'Share Tech Mono', monospace;
+            font-size: 14px; color: rgba(255,255,255,0.45);
+            letter-spacing: 1px;
+        }
+        .gps-speed-line .gps-label { font-size: 10px; letter-spacing: 2px; }
+        .gps-speed-line .gps-val {
+            color: var(--cyan); font-family: 'Rajdhani', sans-serif;
+            font-weight: 700; font-size: 16px;
+            text-shadow: var(--cyan-glow);
+        }
+        .gps-speed-line .gps-unit { font-size: 10px; }
+
+        /* === TRIP RECORDING BAR === */
+        .trip-bar {
+            width: 100%; padding: 4px 12px;
+            display: flex; align-items: center; gap: 12px;
+            background: rgba(255,33,48,0.08);
+            border-top: 1px solid rgba(255,33,48,0.2);
+            flex-shrink: 0;
+            opacity: 0; height: 0; overflow: hidden;
+            transition: opacity 0.3s, height 0.3s;
+            position: absolute; bottom: 44px; left: 0; z-index: 4;
+        }
+        .trip-bar.active {
+            opacity: 1; height: auto; padding: 6px 12px;
+        }
+        .rec-dot {
+            width: 8px; height: 8px;
+            background: #ff2130;
+            border-radius: 50%;
+            animation: recBlink 1s infinite;
+            flex-shrink: 0;
+        }
+        @keyframes recBlink { 0%,100%{opacity:1;} 50%{opacity:0.2;} }
+        .rec-label { font-size: 10px; color: #ff2130; letter-spacing: 2px; font-weight: 700; font-family: 'Share Tech Mono'; }
+        .trip-stats {
+            display: flex; gap: 16px; flex: 1;
+            justify-content: center;
+        }
+        .trip-stat {
+            text-align: center; font-family: 'Share Tech Mono';
+        }
+        .trip-stat-lbl { font-size: 7px; color: rgba(255,255,255,0.45); letter-spacing: 1px; }
+        .trip-stat-val { font-size: 12px; color: var(--cyan); font-family: 'Rajdhani', sans-serif; font-weight: 700; }
+
+        .btn-trip {
+            position: relative; overflow: hidden;
+        }
+        .btn-trip.recording {
+            color: #ff2130; text-shadow: 0 0 10px rgba(255,33,48,0.5);
+            animation: btnRecPulse 1.5s infinite;
+        }
+        @keyframes btnRecPulse {
+            0%,100% { background: none; }
+            50% { background: rgba(255,33,48,0.15); }
+        }
+        .btn-trip .btn-progress {
+            position: absolute; bottom: 0; left: 0; height: 3px;
+            background: #ff2130; width: 0%;
+            transition: width 0.1s linear;
+        }
+        .music-fab {
+          position: absolute; bottom: 20px; right: 20px;
+          width: 48px; height: 48px; border-radius: 50%;
+          background: rgba(10,12,16,0.8); border: 2px solid var(--cyan);
+          color: var(--cyan); font-size: 20px;
+          display: flex; align-items: center; justify-content: center;
+          box-shadow: 0 0 12px rgba(43,231,255,0.4);
+          cursor: pointer; z-index: 100; transition: all 0.2s;
+        }
+        .music-fab:active { transform: scale(0.9); }
+        .music-fab.hidden { display: none; }
+
+        .music-popup-overlay {
+          position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+          backdrop-filter: blur(4px); z-index: 999;
+          display: flex; align-items: center; justify-content: center;
+          opacity: 0; pointer-events: none; transition: opacity 0.3s;
+        }
+        .music-popup-overlay.show { opacity: 1; pointer-events: auto; }
+        
+        .music-popup {
+          background: rgba(10,12,16,0.95);
+          border: 1px solid var(--cyan);
+          border-radius: 16px; padding: 20px;
+          width: 280px; max-width: 90vw;
+          box-shadow: 0 0 20px rgba(43,231,255,0.3);
+          display: flex; flex-direction: column; align-items: center;
+          transform: translateY(20px); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+        .music-popup-overlay.show .music-popup { transform: translateY(0); }
+        
+        .mp-art {
+          width: 160px; height: 160px; border-radius: 12px;
+          object-fit: cover; border: 1px solid rgba(255,255,255,0.1);
+          margin-bottom: 16px; background: #111;
+        }
+        .mp-title {
+          font-family: 'Share Tech Mono', monospace; font-size: 16px;
+          color: var(--cyan); text-align: center; margin-bottom: 4px;
+          width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .mp-artist {
+          font-family: 'Share Tech Mono', monospace; font-size: 12px;
+          color: var(--dim); text-align: center; margin-bottom: 20px;
+          width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        }
+        .mp-controls {
+          display: flex; align-items: center; gap: 24px;
+        }
+        .mp-btn {
+          width: 44px; height: 44px; border-radius: 50%;
+          background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+          color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center;
+          cursor: pointer; transition: all 0.2s;
+        }
+        .mp-btn:active { background: rgba(255,255,255,0.15); transform: scale(0.9); }
+        .mp-btn.play {
+          width: 56px; height: 56px; background: var(--cyan); color: #000; font-size: 24px;
+          box-shadow: 0 0 15px rgba(43,231,255,0.5); border: none;
+        }
+        .mp-btn.play:active { background: #fff; }
+
+        /* Responsive adjustments */
+        @media (orientation: landscape) {
+            .app-main { padding-top: 36px; }
+            .top-bar { padding: 4px 16px; }
+            #clock { font-size: 18px; }
+            .cluster { max-width: 500px; margin-top: -10px; }
+            .daily-speed span { font-size: min(14vh, 80px); }
+            .daily-rpm-val { font-size: 18px; margin-top: 2px; }
+            .daily-speed small { font-size: 16px; }
+            .btn-bottom { padding: 6px 14px; font-size: 12px; }
+            .lcd-lbl { font-size: 8px; }
+            .lcd-val { font-size: min(18px, 4vw); }
+            .speed-limit-sign { top: 50px; right: 20px; width: 48px; height: 48px; }
+            .speed-limit-val { font-size: 18px; }
+            .gps-speed-line .gps-val { font-size: 14px; }
+            .trip-bar.active { padding: 4px 12px; }
+        }
+        @media (orientation: portrait) {
+            .app-main { padding-top: 50px; flex: none; height: 100vh; }
+            .cluster { max-width: 100vw; margin-top: 5vh; }
+            .daily-speed span { font-size: min(80px, 22vw); }
+            .speed-limit-sign { top: 60px; right: 20px; width: 56px; height: 56px; }
+            .lcd-panel {
+                width: 88vw;
+                display: grid;
+                grid-template-columns: 1fr 1fr;
+                gap: 10px;
+                padding: 15px;
+            }
+            .lcd-box { border-right: none; border-bottom: 1px solid rgba(43,231,255,0.2); padding-bottom: 10px; }
+            .lcd-box:nth-child(even) { border-right: none; }
+            .lcd-box:nth-last-child(-n+2) { border-bottom: none; padding-bottom: 0; }
+            /* Handling the 5th item elegantly in grid */
+            .lcd-box:last-child { grid-column: span 2; border-bottom: none; }
+        }
+
+
+        html.light-theme .music-fab { background: #fff; box-shadow: 0 4px 12px rgba(0,0,0,0.15); }
+        html.light-theme .music-popup { background: rgba(255,255,255,0.95); border-color: rgba(0,0,0,0.1); box-shadow: 0 10px 30px rgba(0,0,0,0.2); }
+        html.light-theme .mp-title { color: #111; }
+        html.light-theme .mp-artist { color: #555; }
+        html.light-theme .mp-btn { background: rgba(0,0,0,0.05); border-color: rgba(0,0,0,0.1); color: #333; }
+        html.light-theme .mp-btn.play { background: var(--cyan); color: #fff; }
+        html.light-theme #clock { color: #111; text-shadow: none; }
+    </style>
+    <script src="js/data_engine.js"></script>
+    <script src="js/ble_manager.js"></script>
+    <script src="js/trip_tracker.js"></script>
+    <script src="js/gps_manager.js"></script>
+    <script>
+        if (localStorage.getItem('light_mode') === 'true') {
+            document.documentElement.classList.add('light-theme');
+        }
+    </script>
+<script src="js/ios_statusbar.js"></script>
+</head>
+<body>
+    <div class="app-main">
+    <div class="vignette"></div>
+    <div class="bg-glow"></div>
+    
+    <div class="top-bar">
+        <div style="width: 32px;"></div>
+        <div id="clock">12:00</div>
+        <button class="btn-gear" id="btnGear">⚙</button>
+    </div>
+
+    <div class="speed-limit-sign" id="speedLimitSign">
+        <span class="speed-limit-val" id="speedLimitVal">--</span>
+    </div>
+    <div class="cluster">
+        <svg class="svg-container" viewBox="0 0 300 200" preserveAspectRatio="xMidYMid meet">
+            <defs>
+                <linearGradient id="dailyGrad" x1="0%" y1="100%" x2="100%" y2="100%">
+                    <stop offset="0%" stop-color="#2BE7FF" />
+                    <stop offset="65%" stop-color="#2BE7FF" />
+                    <stop offset="85%" stop-color="#ffb703" />
+                    <stop offset="100%" stop-color="#ff2130" />
+                </linearGradient>
+                <filter id="dailyGlow">
+                    <feGaussianBlur stdDeviation="4" result="blur" />
+                    <feMerge><feMergeNode in="blur" /><feMergeNode in="SourceGraphic" /></feMerge>
+                </filter>
+            </defs>
+            
+            <!-- Decorative background elements -->
+            <circle cx="150" cy="160" r="110" fill="none" stroke="rgba(43,231,255,0.02)" stroke-width="1" />
+            <circle cx="150" cy="160" r="70" fill="none" stroke="rgba(43,231,255,0.05)" stroke-width="1" stroke-dasharray="4 4" />
+
+            <!-- RPM Gauge Track -->
+            <path id="bgArc" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="16" stroke-linecap="round"></path>
+            
+            <!-- RPM Gauge Fill -->
+            <path id="activeArc" class="active-arc" fill="none" stroke="url(#dailyGrad)" stroke-width="16" stroke-linecap="round" filter="url(#dailyGlow)"></path>
+            
+            <g id="dailyLabels"></g>
+        </svg>
+        <div class="daily-readout">
+            <div class="daily-speed">
+                <span id="speed">0</span>
+                <small>km/h</small>
+            </div>
+            <div class="gps-speed-line">
+                <span class="gps-label">GPS</span>
+                <span class="gps-val" id="gpsSpeedVal">--</span>
+                <span class="gps-unit">km/h</span>
+            </div>
+            <div class="daily-rpm-val">
+                <span id="rpm">0</span> RPM
+            </div>
+        </div>
+    </div>
+
+    <!-- MUSIC FAB -->
+    <div class="music-fab hidden" id="musicFab">🎵</div>
+
+    <!-- MUSIC POPUP -->
+    <div class="music-popup-overlay" id="musicOverlay">
+        <div class="music-popup" id="musicPopup">
+            <img class="mp-art" id="mpArt" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Art"/>
+            <div class="mp-title" id="mpTitle">No music playing</div>
+            <div class="mp-artist" id="mpArtist"></div>
+            <div class="mp-controls">
+                <button class="mp-btn" id="mpPrev">⏮</button>
+                <button class="mp-btn play" id="mpPlayPause">▶</button>
+                <button class="mp-btn" id="mpNext">⏭</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRIP RECORDING BAR -->
+    <div class="trip-bar" id="tripBar">
+        <div class="rec-dot"></div>
+        <span class="rec-label">REC</span>
+        <div class="trip-stats">
+            <div class="trip-stat">
+                <div class="trip-stat-lbl">DIST</div>
+                <div class="trip-stat-val" id="tripDist">0.0 km</div>
+            </div>
+            <div class="trip-stat">
+                <div class="trip-stat-lbl">TIME</div>
+                <div class="trip-stat-val" id="tripTime">00:00</div>
+            </div>
+            <div class="trip-stat">
+                <div class="trip-stat-lbl">MAX</div>
+                <div class="trip-stat-val" id="tripMax">0 km/h</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bottom-bar">
+        <button class="btn-bottom btn-trip" id="btnTrip">▶ TRIP<div class="btn-progress" id="btnTripProgress"></div></button>
+        <div class="lcd-panel">
+            <div class="lcd-box">
+                <div class="lcd-lbl">TRIP</div>
+                <div class="lcd-val" id="trip">0.0</div>
+            </div>
+            <div class="lcd-box">
+                <div class="lcd-lbl">TPS %</div>
+                <div class="lcd-val" id="tps">0</div>
+            </div>
+            <div class="lcd-box">
+                <div class="lcd-lbl">BATT V</div>
+                <div class="lcd-val" id="volt">12.4</div>
+            </div>
+            <div class="lcd-box">
+                <div class="lcd-lbl">TEMP °C</div>
+                <div class="lcd-val" id="temp">--</div>
+            </div>
+        </div>
+        <button class="btn-bottom" id="btnSet">SET</button>
+    </div>
+    </div><!-- End app-main -->
+
+    <script>
+        document.getElementById('btnGear').addEventListener('click', (e) => {
+          e.stopPropagation();
+          window.location.href = 'settings.html';
+        });
+
+
+        // Clock
+        function updateClock() {
+            const now = new Date();
+            const h = String(now.getHours()).padStart(2, '0');
+            const m = String(now.getMinutes()).padStart(2, '0');
+            document.getElementById('clock').innerText = `${h}:${m}`;
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        // Helper functions
+        function polar(cx, cy, r, angleDeg){
+            const rad = angleDeg * Math.PI / 180;
+            return { x: cx + r * Math.sin(rad), y: cy - r * Math.cos(rad) };
+        }
+        function svgEl(tag, attrs){
+            const el = document.createElementNS('http://www.w3.org/2000/svg', tag);
+            for(const k in attrs) el.setAttribute(k, attrs[k]);
+            return el;
+        }
+
+        // New Gauge generation
+        function describeArc(x, y, radius, startAngle, endAngle) {
+            const start = polar(x, y, radius, startAngle);
+            const end = polar(x, y, radius, endAngle);
+            const largeArcFlag = endAngle - startAngle <= 180 ? "0" : "1";
+            return `M ${start.x} ${start.y} A ${radius} ${radius} 0 ${largeArcFlag} 1 ${end.x} ${end.y}`;
+        }
+
+        const bgArc = document.getElementById('bgArc');
+        const activeArc = document.getElementById('activeArc');
+        const dailyLabels = document.getElementById('dailyLabels');
+        
+        const cx = 150, cy = 160;
+        const gaugeR = 130;
+        const startAngle = -105;
+        const endAngle = 105;
+        
+        const arcPath = describeArc(cx, cy, gaugeR, startAngle, endAngle);
+        bgArc.setAttribute('d', arcPath);
+        activeArc.setAttribute('d', arcPath);
+
+        const pathLength = activeArc.getTotalLength() || (2 * Math.PI * gaugeR * (210 / 360));
+        activeArc.style.strokeDasharray = pathLength;
+        activeArc.style.strokeDashoffset = pathLength;
+
+        for(let i=0; i<=12; i+=2) {
+            const ratio = i / 12;
+            const angle = startAngle + ratio * (endAngle - startAngle);
+            const pos = polar(cx, cy, gaugeR - 24, angle);
+            const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+            txt.setAttribute('x', pos.x);
+            txt.setAttribute('y', pos.y + 4);
+            txt.setAttribute('fill', i >= 10 ? '#ff2130' : 'rgba(255,255,255,0.4)');
+            txt.setAttribute('font-family', 'Share Tech Mono');
+            txt.setAttribute('font-size', '14');
+            txt.setAttribute('font-weight', 'bold');
+            txt.setAttribute('text-anchor', 'middle');
+            txt.textContent = i;
+            dailyLabels.appendChild(txt);
+        }
+
+        // Update logic
+        let currentRPM = 0;
+        let currentSpeed = 0;
+        let currentTPS = 0;
+        let distanceTrip = 0;
+        let lastTime = performance.now();
+
+        function updateTachometer(rpm) {
+            currentRPM = rpm;
+            document.getElementById('rpm').innerText = Math.round(rpm);
+            let maxRPM = 12000;
+            let ratio = Math.min(1, Math.max(0, rpm / maxRPM));
+            activeArc.style.strokeDashoffset = pathLength - (ratio * pathLength);
+        }
+
+        window.addEventListener('ecu_data', (e) => {
+            const data = e.detail;
+            updateTachometer(data.rpm);
+            
+            // We bypass updateSpeedValue's internal calculation and use engine data directly
+            currentSpeed = data.speed;
+            document.getElementById('speed').innerText = Math.round(data.speed);
+            
+            document.getElementById('trip').innerText = data.tripA.toFixed(1);
+
+            document.getElementById('tps').innerText = Math.round(data.tps);
+            const voltEl = document.getElementById('volt');
+            if (voltEl) {
+                voltEl.innerText = data.battery.toFixed(1);
+                if (data.battery > 14.8 || data.battery < 11.5) voltEl.style.color = 'var(--red, #ff2130)';
+                else if (data.battery <= 12.0) voltEl.style.color = 'var(--amber, #ffb703)';
+                else voltEl.style.color = '';
+            }
+            
+            const tempEl = document.getElementById('temp');
+            if (tempEl) {
+                tempEl.innerText = Math.round(data.ect);
+                if (data.ect >= 110) tempEl.style.color = 'var(--red, #ff2130)';
+                else if (data.ect > 100) tempEl.style.color = 'var(--amber, #ffb703)';
+                else tempEl.style.color = '';
+            }
+
+            // Feed ECU data to trip tracker if recording
+            if (window.TripTracker && TripTracker.isRecording()) {
+                TripTracker.addECUData(Math.round(data.speed), data.rpm, data.ect, data.tps, data.battery);
+            }
+        });
+
+  // --- Anti-Web Behaviors ---
+  document.addEventListener('contextmenu',e=>e.preventDefault());
+  document.addEventListener('touchmove',e=>{
+    e.preventDefault();
+  },{passive:false});
+  document.addEventListener('dragstart',e=>e.preventDefault());
+  document.addEventListener('gesturestart',e=>e.preventDefault());
+  document.addEventListener('gesturechange',e=>e.preventDefault());
+
+  // --- MUSIC CONTROLS ---
+  const musicFab = document.getElementById('musicFab');
+  const musicOverlay = document.getElementById('musicOverlay');
+  
+  const mpTitle = document.getElementById('mpTitle');
+  const mpArtist = document.getElementById('mpArtist');
+  const mpArt = document.getElementById('mpArt');
+  const mpPlayPause = document.getElementById('mpPlayPause');
+
+  musicFab.addEventListener('click', () => { musicOverlay.classList.add('show'); });
+  musicOverlay.addEventListener('click', (e) => { if (e.target === musicOverlay) musicOverlay.classList.remove('show'); });
+
+  async function pollMusic(){
+    try{
+      if(!window.Capacitor||!Capacitor.Plugins.MediaControlPlugin) return;
+      const info=await Capacitor.Plugins.MediaControlPlugin.getPlayingInfo();
+      if(info.title){
+        mpTitle.textContent=info.title;
+        mpArtist.textContent=info.artist||'';
+        mpPlayPause.textContent=info.isPlaying?'⏸':'▶';
+        
+        if(info.albumArt){
+          mpArt.src=info.albumArt;
+        }
+        musicFab.classList.remove('hidden');
+      }else{
+        musicFab.classList.add('hidden');
+      }
+    }catch(e){}
+  }
+  setInterval(pollMusic,2000);pollMusic();
+
+  // Play/Pause handlers
+  async function togglePlay() {
+    try {
+      const info = await Capacitor.Plugins.MediaControlPlugin.getPlayingInfo();
+      if(info.isPlaying) await Capacitor.Plugins.MediaControlPlugin.pause();
+      else await Capacitor.Plugins.MediaControlPlugin.play();
+      setTimeout(pollMusic,300);
+    } catch(e){}
+  }
+  mpPlayPause.addEventListener('click', togglePlay);
+
+  document.getElementById('mpPrev').addEventListener('click', async () => {
+    try{await Capacitor.Plugins.MediaControlPlugin.prev();}catch(e){}
+  });
+  document.getElementById('mpNext').addEventListener('click', async () => {
+    try{await Capacitor.Plugins.MediaControlPlugin.next();}catch(e){}
+  });
+
+  // --- GPS AND SPEED LIMIT LOGIC (Managed by gps_manager.js) ---
+  window.lastGPSSpeed = 0;
+
+  window.addEventListener('gps_data', (e) => {
+    const data = e.detail;
+    if (data.speed !== null && data.speed >= 0) {
+      window.lastGPSSpeed = Math.round(data.speed);
+      const gpsSpeedEl = document.getElementById('gpsSpeedVal');
+      if(gpsSpeedEl) gpsSpeedEl.textContent = window.lastGPSSpeed;
+    }
+    
+    // Feed GPS to trip tracker UI
+    if (window.TripTracker && TripTracker.isRecording()) {
+      const stats = TripTracker.getCurrentStats();
+      const distEl = document.getElementById('tripDist');
+      if(distEl) distEl.textContent = stats.totalDistance.toFixed(2) + ' km';
+      const maxEl = document.getElementById('tripMax');
+      if(maxEl) maxEl.textContent = Math.round(Math.max(stats.maxSpeedECU, stats.maxSpeedGPS)) + ' km/h';
+    }
+  });
+
+  window.addEventListener('speed_warning', (e) => {
+    const isWarn = e.detail.warning;
+    const signEl = document.getElementById('speedLimitSign');
+    const speedVal = document.getElementById('speed');
+    const vignetteEl = document.querySelector('.vignette');
+    if (isWarn) {
+        if(signEl) signEl.classList.add('overspeed');
+        if(speedVal) speedVal.classList.add('speed-alert');
+        if(vignetteEl) vignetteEl.classList.add('alert-flash');
+    } else {
+        if(signEl) signEl.classList.remove('overspeed');
+        if(speedVal) speedVal.classList.remove('speed-alert');
+        if(vignetteEl) vignetteEl.classList.remove('alert-flash');
+    }
+  });
+
+  window.addEventListener('speed_limit_data', (e) => {
+    const limit = e.detail.limit;
+    const signEl = document.getElementById('speedLimitSign');
+    const valEl = document.getElementById('speedLimitVal');
+    if (!signEl || !valEl) return;
+    if (limit > 0) {
+        signEl.classList.remove('hidden');
+        valEl.textContent = limit;
+    } else {
+        valEl.textContent = '--';
+        signEl.classList.remove('overspeed');
+    }
+  });
+
+  function formatDuration(ms) {
+    const totalSec = Math.floor(ms / 1000);
+    const h = Math.floor(totalSec / 3600);
+    const m = Math.floor((totalSec % 3600) / 60);
+    const s = totalSec % 60;
+    if (h > 0) return `${h}:${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+    return `${String(m).padStart(2,'0')}:${String(s).padStart(2,'0')}`;
+  }
+
+  // Init GPS after page load
+  // GPS is now auto-initialized by gps_manager.js
+
+  // --- TRIP BUTTON ---
+  const btnTrip = document.getElementById('btnTrip');
+  const tripBar = document.getElementById('tripBar');
+  let tripHoldStart = 0;
+  let tripHoldAnimFrame = null;
+
+  btnTrip.addEventListener('click', () => {
+    if (!window.TripTracker) return;
+    if (!TripTracker.isRecording()) {
+      TripTracker.start();
+      btnTrip.innerHTML = '■ STOP<div class="btn-progress" id="btnTripProgress"></div>';
+      btnTrip.classList.add('recording');
+      tripBar.classList.add('active');
+      document.getElementById('tripDist').textContent = '0.0 km';
+      document.getElementById('tripTime').textContent = '00:00';
+      document.getElementById('tripMax').textContent = '0 km/h';
+    }
+  });
+
+  btnTrip.addEventListener('pointerdown', (e) => {
+    if (!window.TripTracker || !TripTracker.isRecording()) return;
+    const prog = document.getElementById('btnTripProgress');
+    if(prog) prog.style.width = '0%';
+    tripHoldStart = Date.now();
+    
+    function animateHold() {
+      const elapsed = Date.now() - tripHoldStart;
+      const progress = Math.min(elapsed / 1500 * 100, 100);
+      const progEl = document.getElementById('btnTripProgress');
+      if(progEl) progEl.style.width = progress + '%';
+      
+      if (elapsed >= 1500) {
+        const tripId = TripTracker.stop();
+        btnTrip.innerHTML = '▶ TRIP<div class="btn-progress" id="btnTripProgress"></div>';
+        btnTrip.classList.remove('recording');
+        tripBar.classList.remove('active');
+        if (tripId) window.location.href = `trip_result.html?id=${tripId}`;
+        return;
+      }
+      tripHoldAnimFrame = requestAnimationFrame(animateHold);
+    }
+    tripHoldAnimFrame = requestAnimationFrame(animateHold);
+  });
+
+  btnTrip.addEventListener('pointerup', () => {
+    if (tripHoldAnimFrame) cancelAnimationFrame(tripHoldAnimFrame);
+    const prog = document.getElementById('btnTripProgress');
+    if(prog) prog.style.width = '0%';
+  });
+  btnTrip.addEventListener('pointerleave', () => {
+    if (tripHoldAnimFrame) cancelAnimationFrame(tripHoldAnimFrame);
+    const prog = document.getElementById('btnTripProgress');
+    if(prog) prog.style.width = '0%';
+  });
+
+  setInterval(() => {
+    if (window.TripTracker && TripTracker.isRecording()) {
+      const stats = TripTracker.getCurrentStats();
+      document.getElementById('tripTime').textContent = formatDuration(stats.duration);
+    }
+    updateSpeedLimitWarning();
+  }, 1000);
+
+  // --- SETTINGS BUTTON ---
+  document.getElementById('btnGear').addEventListener('click', (e) => {
+    e.stopPropagation();
+    window.location.href = 'settings.html';
+  });
+
+    </script>
+</body>
+</html>

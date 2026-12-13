@@ -1,0 +1,770 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Honda AirBlade 125 - Smart Telemetry Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800;900&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg-color: #0c0c0e;
+    --surface-color: #17171b;
+    --surface-hover: #1e1e24;
+    --primary-blue: #007aff;
+    --primary-cyan: #00d4ff;
+    --accent-gradient: linear-gradient(135deg, #007aff 0%, #00d4ff 100%);
+    --text-main: #ffffff;
+    --text-sec: #9494a0;
+    --border-color: #232328;
+    --card-radius: 18px;
+    --clr-green: #34c759;
+    --clr-amber: #ff9500;
+    --clr-red: #ff3b30;
+    --clr-cyan: #5ac8fa;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+  }
+
+  body {
+    background: var(--bg-color);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    align-items: flex-start;
+    padding: 16px;
+    overflow-x: hidden;
+  }
+
+  /* MAIN WRAPPER (RESPONSIVE CONTAINER) */
+  .app-container {
+    width: 100%;
+    max-width: 900px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding-bottom: 24px;
+  }
+
+  /* 1. TOP APP BAR */
+  .app-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--card-radius);
+    padding: 12px 18px;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  }
+  .app-brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .brand-logo-badge {
+    background: var(--primary-blue);
+    color: #fff;
+    font-size: 13px;
+    font-weight: 900;
+    letter-spacing: 1px;
+    padding: 3px 8px;
+    border-radius: 6px;
+  }
+  .brand-name {
+    font-size: 15px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    color: #fff;
+  }
+  .brand-sub {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-sec);
+    margin-left: 2px;
+  }
+  .status-cluster {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .chip-indicator {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--clr-green);
+    background: rgba(52, 199, 89, 0.12);
+    padding: 4px 10px;
+    border-radius: 12px;
+  }
+  .pulse-dot {
+    width: 7px;
+    height: 7px;
+    background: var(--clr-green);
+    border-radius: 50%;
+    box-shadow: 0 0 8px var(--clr-green);
+  }
+  .app-clock {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #fff;
+  }
+
+  /* 2. HERO SPEED & TACHO CARD */
+  .hero-card {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--card-radius);
+    padding: 22px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    position: relative;
+    box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
+    overflow: hidden;
+  }
+  .hero-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 3px;
+    background: var(--accent-gradient);
+  }
+
+  .scooter-pills-row {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .scooter-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    padding: 3px 12px;
+    border-radius: 20px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-sec);
+    transition: all 0.2s;
+  }
+  .scooter-pill.idling.on {
+    background: rgba(52, 199, 89, 0.16);
+    color: var(--clr-green);
+    border: 1px solid rgba(52, 199, 89, 0.4);
+    box-shadow: 0 0 12px rgba(52, 199, 89, 0.2);
+  }
+  .scooter-pill.cvt {
+    background: rgba(0, 122, 255, 0.14);
+    color: var(--primary-cyan);
+    border: 1px solid rgba(0, 122, 255, 0.3);
+  }
+
+  .speed-display-group {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+    margin-top: 2px;
+  }
+  .speed-val {
+    font-size: clamp(72px, 12vw, 110px);
+    font-weight: 900;
+    line-height: 0.85;
+    letter-spacing: -3px;
+    color: #ffffff;
+  }
+  .speed-unit-text {
+    font-size: 18px;
+    font-weight: 800;
+    color: var(--primary-cyan);
+    letter-spacing: 2px;
+  }
+
+  /* TACHOMETER HORIZONTAL PROGRESS BAR */
+  .tacho-wrap {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-top: 18px;
+  }
+  .tacho-header {
+    display: flex;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-sec);
+  }
+  .tacho-header b {
+    color: #fff;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 14px;
+  }
+  .tacho-track {
+    width: 100%;
+    height: 14px;
+    background: #0d0d10;
+    border-radius: 8px;
+    border: 1px solid var(--border-color);
+    overflow: hidden;
+    position: relative;
+    padding: 2px;
+  }
+  .tacho-fill {
+    height: 100%;
+    width: 15%;
+    background: var(--accent-gradient);
+    border-radius: 6px;
+    transition: width 0.08s ease-out;
+    box-shadow: 0 0 12px rgba(0, 212, 255, 0.5);
+  }
+  .tacho-fill.redline {
+    background: linear-gradient(135deg, #ff9500 0%, #ff3b30 100%);
+    box-shadow: 0 0 14px rgba(255, 59, 48, 0.7);
+  }
+
+  /* 3. METRICS GRID (CLEAN AUTOMOTIVE CARDS) */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px;
+  }
+
+  .metric-card {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    border-radius: var(--card-radius);
+    padding: 16px 18px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 10px;
+    position: relative;
+    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.3);
+    transition: transform 0.15s, background 0.15s;
+  }
+  .metric-card:hover {
+    background: var(--surface-hover);
+    transform: translateY(-2px);
+  }
+  .metric-card.accent-blue {
+    border-left: 4px solid var(--primary-blue);
+  }
+  .metric-card.accent-green {
+    border-left: 4px solid var(--clr-green);
+  }
+  .metric-card.accent-amber {
+    border-left: 4px solid var(--clr-amber);
+  }
+  .metric-card.accent-red {
+    border-left: 4px solid var(--clr-red);
+  }
+  .metric-card.accent-cyan {
+    border-left: 4px solid var(--primary-cyan);
+  }
+
+  .card-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .card-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1px;
+    color: var(--text-sec);
+    text-transform: uppercase;
+  }
+  .card-icon {
+    font-size: 16px;
+    opacity: 0.85;
+  }
+
+  .card-body {
+    display: flex;
+    align-items: baseline;
+    gap: 6px;
+  }
+  .card-val {
+    font-size: 28px;
+    font-weight: 900;
+    color: #ffffff;
+    line-height: 1;
+    letter-spacing: -0.5px;
+  }
+  .card-unit {
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--primary-cyan);
+  }
+
+  .card-mini-bar {
+    width: 100%;
+    height: 5px;
+    background: #0d0d10;
+    border-radius: 3px;
+    overflow: hidden;
+  }
+  .card-mini-fill {
+    height: 100%;
+    width: 50%;
+    border-radius: 3px;
+    background: var(--primary-blue);
+    transition: width 0.1s;
+  }
+
+  /* 4. BOTTOM ACTION DOCK */
+  .action-bar {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-top: 6px;
+    flex-wrap: wrap;
+  }
+  .action-btn {
+    background: var(--surface-color);
+    border: 1px solid var(--border-color);
+    color: #fff;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 10px 18px;
+    border-radius: 12px;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    transition: all 0.2s;
+  }
+  .action-btn:hover {
+    background: var(--surface-hover);
+    border-color: var(--primary-blue);
+    color: var(--primary-cyan);
+  }
+  .action-btn.active {
+    background: var(--primary-blue);
+    border-color: var(--primary-blue);
+    color: #fff;
+    box-shadow: 0 4px 16px rgba(0, 122, 255, 0.4);
+  }
+
+  @media (max-width: 600px) {
+    .metrics-grid {
+      grid-template-columns: 1fr 1fr;
+    }
+    .speed-val {
+      font-size: 68px;
+    }
+    body {
+      padding: 10px;
+    }
+  }
+</style>
+</head>
+<body>
+
+<div class="app-container">
+  <!-- 1. TOP APP BAR -->
+  <div class="app-bar">
+    <div class="app-brand">
+      <span class="brand-logo-badge">HONDA</span>
+      <div>
+        <span class="brand-name">AirBlade 125</span>
+        <span class="brand-sub">eSP+ FI</span>
+      </div>
+    </div>
+
+    <div class="status-cluster">
+      <div class="chip-indicator">
+        <div class="pulse-dot"></div>
+        <span id="bleStatus">ECU SẴN SÀNG</span>
+      </div>
+      <div class="app-clock" id="appClock">14:35</div>
+    </div>
+  </div>
+
+  <!-- 2. HERO SPEED & TACHOMETER CARD -->
+  <div class="hero-card">
+    <div class="scooter-pills-row">
+      <div class="scooter-pill idling on" id="pillIdling">Ⓐ IDLING STOP</div>
+      <div class="scooter-pill cvt">● CVT AUTOMATIC</div>
+      <div class="scooter-pill" id="pillMIL" style="color: var(--clr-green);">● HỆ THỐNG FI TỐT</div>
+    </div>
+
+    <div class="speed-display-group">
+      <div class="speed-val" id="speedVal">0</div>
+      <div class="speed-unit-text">km/h</div>
+    </div>
+
+    <!-- TACHOMETER LIVE BAR -->
+    <div class="tacho-wrap">
+      <div class="tacho-header">
+        <span>VÒNG TUA MÁY (TACHOMETER)</span>
+        <span><b id="rpmVal">1450</b> RPM</span>
+      </div>
+      <div class="tacho-track">
+        <div class="tacho-fill" id="tachoBar" style="width: 16%;"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 3. METRICS GRID: CLEAN AUTOMOTIVE CARDS -->
+  <div class="metrics-grid">
+    <!-- ECT: COOLANT TEMP -->
+    <div class="metric-card accent-blue">
+      <div class="card-top">
+        <span class="card-label">Nước làm mát</span>
+        <span class="card-icon">🌡️</span>
+      </div>
+      <div class="card-body">
+        <span class="card-val" id="ectVal">85</span>
+        <span class="card-unit">°C</span>
+      </div>
+      <div class="card-mini-bar">
+        <div class="card-mini-fill" id="ectBar" style="width: 65%; background: var(--primary-cyan);"></div>
+      </div>
+    </div>
+
+    <!-- BATTERY VOLTAGE -->
+    <div class="metric-card accent-green">
+      <div class="card-top">
+        <span class="card-label">Ắc quy xe</span>
+        <span class="card-icon">⚡</span>
+      </div>
+      <div class="card-body">
+        <span class="card-val" id="voltVal">12.5</span>
+        <span class="card-unit">V</span>
+      </div>
+      <div class="card-mini-bar">
+        <div class="card-mini-fill" id="voltBar" style="width: 80%; background: var(--clr-green);"></div>
+      </div>
+    </div>
+
+    <!-- TPS: THROTTLE POSITION -->
+    <div class="metric-card accent-cyan">
+      <div class="card-top">
+        <span class="card-label">Bướm ga (TPS)</span>
+        <span class="card-icon">💨</span>
+      </div>
+      <div class="card-body">
+        <span class="card-val" id="tpsVal">0</span>
+        <span class="card-unit">%</span>
+      </div>
+      <div class="card-mini-bar">
+        <div class="card-mini-fill" id="tpsBar" style="width: 0%; background: var(--primary-cyan);"></div>
+      </div>
+    </div>
+
+    <!-- IAT: INTAKE AIR TEMP -->
+    <div class="metric-card accent-blue">
+      <div class="card-top">
+        <span class="card-label">Khí nạp (IAT)</span>
+        <span class="card-icon">🌬️</span>
+      </div>
+      <div class="card-body">
+        <span class="card-val" id="iatVal">32</span>
+        <span class="card-unit">°C</span>
+      </div>
+      <div class="card-mini-bar">
+        <div class="card-mini-fill" style="width: 45%; background: var(--primary-blue);"></div>
+      </div>
+    </div>
+
+    <!-- O2 LAMBDA SENSOR -->
+    <div class="metric-card accent-amber">
+      <div class="card-top">
+        <span class="card-label">Xăng gió (O2)</span>
+        <span class="card-icon">⛽</span>
+      </div>
+      <div class="card-body">
+        <span class="card-val" id="o2Val">0.98</span>
+        <span class="card-unit">λ</span>
+      </div>
+      <div class="card-mini-bar">
+        <div class="card-mini-fill" style="width: 70%; background: var(--clr-amber);"></div>
+      </div>
+    </div>
+
+    <!-- DTC & FAULT CODES -->
+    <div class="metric-card accent-green" id="cardDTC">
+      <div class="card-top">
+        <span class="card-label">Mã lỗi FI / DTC</span>
+        <span class="card-icon">🛡️</span>
+      </div>
+      <div class="card-body">
+        <span class="card-val" id="dtcVal" style="font-size: 22px; color: var(--clr-green);">0 LỖI</span>
+        <span class="card-unit">OK</span>
+      </div>
+      <div class="card-mini-bar">
+        <div class="card-mini-fill" style="width: 100%; background: var(--clr-green);"></div>
+      </div>
+    </div>
+
+    <!-- ODOMETER -->
+    <div class="metric-card accent-blue">
+      <div class="card-top">
+        <span class="card-label">Odo tổng</span>
+        <span class="card-icon">🧭</span>
+      </div>
+      <div class="card-body">
+        <span class="card-val" style="font-size: 24px;" id="odoVal">12,560</span>
+        <span class="card-unit">km</span>
+      </div>
+      <div class="card-mini-bar">
+        <div class="card-mini-fill" style="width: 85%; background: var(--primary-blue);"></div>
+      </div>
+    </div>
+
+    <!-- TRIP A -->
+    <div class="metric-card accent-cyan">
+      <div class="card-top">
+        <span class="card-label">Hành trình Trip</span>
+        <span class="card-icon">📍</span>
+      </div>
+      <div class="card-body">
+        <span class="card-val" id="tripVal">78.3</span>
+        <span class="card-unit">km</span>
+      </div>
+      <div class="card-mini-bar">
+        <div class="card-mini-fill" style="width: 40%; background: var(--primary-cyan);"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. BOTTOM ACTION BAR -->
+  <div class="action-bar">
+    <button class="action-btn active" id="btnDemo">CHẾ ĐỘ DEMO</button>
+    <button class="action-btn" id="btnBLE">KẾT NỐI BLE XE</button>
+    <button class="action-btn" id="btnSound">ÂM THANH [BẬT]</button>
+    <button class="action-btn" onclick="location.href='settings.html'">CÀI ĐẶT</button>
+    <button class="action-btn" id="btnFull">TOÀN MÀN HÌNH</button>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  //  1. REAL-TIME CLOCK
+  // ============================================================
+  const clockEl = document.getElementById('appClock');
+  function updateClock() {
+    const d = new Date();
+    clockEl.textContent = String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') + ':' + String(d.getSeconds()).padStart(2, '0');
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ============================================================
+  //  2. SMOOTH ANIMATION ENGINE
+  // ============================================================
+  let curRPM = 1450, tgtRPM = 1450;
+  let curSpd = 0, tgtSpd = 0;
+  const MAX_RPM = 9500;
+
+  const speedEl = document.getElementById('speedVal');
+  const rpmEl = document.getElementById('rpmVal');
+  const tachoBar = document.getElementById('tachoBar');
+  const pillIdling = document.getElementById('pillIdling');
+
+  function mainLoop() {
+    curRPM += (tgtRPM - curRPM) * 0.16;
+    curSpd += (tgtSpd - curSpd) * 0.12;
+
+    speedEl.textContent = Math.round(curSpd);
+    rpmEl.textContent = Math.round(curRPM);
+
+    const rPercent = Math.min(Math.max((curRPM / MAX_RPM) * 100, 0), 100);
+    tachoBar.style.width = rPercent + '%';
+
+    if (curRPM > 7800) {
+      tachoBar.classList.add('redline');
+    } else {
+      tachoBar.classList.remove('redline');
+    }
+
+    // Idling Stop detection
+    if (curSpd < 2 && curRPM < 2000) {
+      pillIdling.classList.add('on');
+    } else {
+      pillIdling.classList.remove('on');
+    }
+
+    requestAnimationFrame(mainLoop);
+  }
+  mainLoop();
+
+  // ============================================================
+  //  3. SCOOTER CVT DEMO SIMULATOR
+  // ============================================================
+  let isDemo = true;
+  let phase = 0;
+
+  function runDemo() {
+    if (!isDemo) return;
+    phase += 0.045;
+    const wave = Math.sin(phase);
+
+    if (wave > 0) {
+      tgtRPM = 2200 + Math.pow(wave, 0.8) * 5600;
+      tgtSpd = Math.pow(wave, 1.2) * 88;
+      const tps = Math.round(wave * 100);
+      document.getElementById('tpsVal').textContent = tps;
+      document.getElementById('tpsBar').style.width = tps + '%';
+    } else {
+      tgtRPM = 1450 + Math.random() * 50;
+      tgtSpd = 0;
+      document.getElementById('tpsVal').textContent = '0';
+      document.getElementById('tpsBar').style.width = '0%';
+    }
+    setTimeout(runDemo, 45);
+  }
+  runDemo();
+
+  const btnDemo = document.getElementById('btnDemo');
+  btnDemo.addEventListener('click', () => {
+    isDemo = !isDemo;
+    btnDemo.classList.toggle('active', isDemo);
+    if (!isDemo) {
+      tgtRPM = 1450;
+      tgtSpd = 0;
+      document.getElementById('tpsVal').textContent = '0';
+      document.getElementById('tpsBar').style.width = '0%';
+    }
+  });
+
+  // ============================================================
+  //  4. WEB BLUETOOTH BLE (HONDA AIRBLADE 125)
+  // ============================================================
+  const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+  const CHAR_UUID_TELEMETRY = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+  const btnBLE = document.getElementById('btnBLE');
+
+  btnBLE.addEventListener('click', async () => {
+    if (!navigator.bluetooth) {
+      alert("Vui lòng mở trang web này bằng Google Chrome trên PC hoặc Android!");
+      return;
+    }
+    try {
+      btnBLE.textContent = "TÌM XE...";
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ name: 'Honda_AB2025_Dash' }],
+        optionalServices: [SERVICE_UUID]
+      });
+
+      btnBLE.textContent = "KẾT NỐI...";
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      const charTelem = await service.getCharacteristic(CHAR_UUID_TELEMETRY);
+
+      await charTelem.startNotifications();
+      isDemo = false;
+      btnDemo.classList.remove('active');
+      btnBLE.classList.add('active');
+      btnBLE.textContent = "ĐÃ KẾT NỐI";
+      document.getElementById('bleStatus').textContent = "XE ĐANG KẾT NỐI";
+
+      charTelem.addEventListener('characteristicvaluechanged', (e) => {
+        const view = e.target.value;
+        if (view.byteLength < 12) return;
+
+        tgtRPM = (view.getUint8(0) << 8) | view.getUint8(1);
+        tgtSpd = view.getUint8(2);
+        const ect = view.getInt8(3);
+        const tps = view.getUint8(4);
+        const volt = ((view.getUint8(5) << 8) | view.getUint8(6)) / 100.0;
+        const iat = view.getUint8(7);
+        const o2Raw = (view.getUint8(8) << 8) | view.getUint8(9);
+        const flags = view.getUint8(10);
+
+        document.getElementById('ectVal').textContent = ect;
+        const ectPct = Math.min(Math.max((ect - 40) / 80 * 100, 0), 100);
+        document.getElementById('ectBar').style.width = ectPct + '%';
+
+        document.getElementById('voltVal').textContent = volt.toFixed(1);
+        const voltPct = Math.min(Math.max((volt - 11.0) / 3.5 * 100, 0), 100);
+        document.getElementById('voltBar').style.width = voltPct + '%';
+
+        document.getElementById('tpsVal').textContent = tps;
+        document.getElementById('tpsBar').style.width = tps + '%';
+
+        document.getElementById('iatVal').textContent = iat;
+        document.getElementById('o2Val').textContent = (o2Raw / 1000.0).toFixed(2);
+
+        // DTC status
+        const dtcPresent = (flags & 0x02) !== 0;
+        const dtcEl = document.getElementById('dtcVal');
+        const pillMILEl = document.getElementById('pillMIL');
+        if (dtcPresent) {
+          dtcEl.textContent = "CÓ MÃ LỖI!";
+          dtcEl.style.color = "var(--clr-red)";
+          pillMILEl.textContent = "⚠️ BÁO LỖI FI";
+          pillMILEl.style.color = "var(--clr-amber)";
+        } else {
+          dtcEl.textContent = "0 LỖI";
+          dtcEl.style.color = "var(--clr-green)";
+          pillMILEl.textContent = "● HỆ THỐNG FI TỐT";
+          pillMILEl.style.color = "var(--clr-green)";
+        }
+      });
+
+      device.addEventListener('gattserverdisconnected', () => {
+        btnBLE.classList.remove('active');
+        btnBLE.textContent = "MẤT KẾT NỐI";
+        document.getElementById('bleStatus').textContent = "MẤT KẾT NỐI";
+      });
+
+    } catch (err) {
+      console.error(err);
+      btnBLE.textContent = "LỖI KẾT NỐI";
+      setTimeout(() => btnBLE.textContent = "KẾT NỐI BLE XE", 2000);
+    }
+  });
+
+  // FULLSCREEN
+  document.getElementById('btnFull').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+</script>
+
+<!-- CAPACITOR & ECU DATA ENGINE HOOKS -->
+<script src="js/data_engine.js"></script>
+<script src="js/ble_manager.js"></script>
+<script>
+  window.addEventListener('ecu_data', (e) => {
+    const data = e.detail;
+    if (!data) return;
+    tgtRPM = data.rpm || 0;
+    tgtSpd = data.speed || 0;
+    if (data.ect !== undefined) document.getElementById('ectVal').textContent = Math.round(data.ect);
+    if (data.battery !== undefined) document.getElementById('voltVal').textContent = Number(data.battery).toFixed(1);
+    if (data.tps !== undefined) document.getElementById('tpsVal').textContent = Math.round(data.tps);
+    if (data.iat !== undefined) document.getElementById('iatVal').textContent = Math.round(data.iat);
+  });
+
+  if (window.Capacitor && window.BLEManager) {
+    btnBLE.addEventListener('click', () => {
+      BLEManager.connect();
+    });
+  }
+</script>
+</body>
+</html>

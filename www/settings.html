@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <title>Cài đặt &amp; ESP32 v3.0 · Air Blade 125</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app-theme.css">
+  <script src="js/app_shell.js"></script>
+  <script src="js/ios_statusbar.js"></script>
+  <script src="js/trip_tracker.js"></script>
+  <script src="js/ble_manager.js"></script>
+  <style>
+    .tabs {
+      position: sticky;
+      top: 64px;
+      z-index: 35;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 6px;
+      padding: 10px 14px;
+      background-color: var(--bg-ground);
+      border-bottom: 1px solid var(--border-hair);
+    }
+    .tab-btn {
+      min-height: 44px;
+      padding: 8px 4px;
+      border-radius: 10px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hair);
+      color: var(--text-secondary);
+      font-family: var(--font-sans);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: background-color 140ms ease, border-color 140ms ease, color 140ms ease;
+    }
+    .tab-btn.active {
+      background-color: var(--crimson-soft);
+      border-color: var(--crimson-border);
+      color: var(--text-primary);
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; }
+
+    .theme-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      padding: 12px 14px;
+      border-top: 1px solid var(--border-hair);
+    }
+    .theme-option {
+      position: relative;
+      border-radius: 12px;
+      border: 1px solid var(--border-hair);
+      background-color: var(--bg-inset);
+      color: var(--text-primary);
+      padding: 12px 8px;
+      min-height: 54px;
+      text-align: center;
+      font-family: var(--font-sans);
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .theme-option.active {
+      border-color: var(--accent-border);
+      background-color: var(--accent-soft);
+      color: var(--accent);
+    }
+
+    .num-input { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .num-btn { width: 44px; height: 44px; padding: 0; font-size: 18px; }
+    .num-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 16px; color: var(--accent); min-width: 48px; text-align: center; font-weight: 700; }
+
+    .btn-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+    .flags-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+    .flag-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background-color: var(--bg-inset);
+      border: 1px solid var(--border-hair);
+      border-radius: 10px;
+      padding: 10px;
+      min-height: 44px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .flag-item input { width: 18px; height: 18px; accent-color: var(--accent); }
+    .inline-msg { font-size: 12px; color: var(--accent); min-height: 18px; }
+    .ble-name-row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+    .ble-name-row input { max-width: 170px; flex: 1; }
+    .footer-note { text-align: center; padding: 18px 8px 6px; font-size: 12px; color: var(--text-secondary); }
+  </style>
+</head>
+<body>
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button type="button" class="icon-btn" id="backBtn" aria-label="Quay lại">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="topbar-title-wrap">
+      <div class="topbar-title">Cài đặt ESP32</div>
+      <div class="topbar-sub">Audio DSP · Ngưỡng bảo vệ</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <span class="ble-pill" id="bleText">Chưa kết nối</span>
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="Đổi giao diện Ngày hoặc Đêm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+      <span data-theme-label>Đêm</span>
+    </button>
+  </div>
+</header>
+
+<div class="tabs" role="tablist">
+  <button type="button" class="tab-btn active" data-tab="tab-general" role="tab" aria-selected="true">Chung</button>
+  <button type="button" class="tab-btn" data-tab="tab-esp32" role="tab" aria-selected="false">ESP32-S3</button>
+  <button type="button" class="tab-btn" data-tab="tab-map" role="tab" aria-selected="false">Hành trình</button>
+  <button type="button" class="tab-btn" data-tab="tab-music" role="tab" aria-selected="false">Nhạc</button>
+</div>
+
+<main class="page-wrap">
+  <!-- TAB CHUNG -->
+  <div id="tab-general" class="tab-content active">
+    <h2 class="section-heading">Kết nối Bluetooth LE</h2>
+    <section class="panel-flush">
+      <div class="list-row">
+        <div class="row-meta">
+          <div class="row-ico info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg></div>
+          <div>
+            <div class="row-title">Thiết bị mục tiêu</div>
+            <div class="row-desc" id="bleDevLabel">HONDA AB125 Lor</div>
+          </div>
+        </div>
+        <button type="button" class="btn btn-primary" id="scanBtn">Quét BLE</button>
+      </div>
+      <div class="list-row">
+        <div class="row-meta">
+          <div class="row-ico info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="23 4 23 10 17 10"/><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"/></svg></div>
+          <div>
+            <div class="row-title">Tự động kết nối lại</div>
+            <div class="row-desc">Tự kết nối mạch ESP32 khi mở ứng dụng</div>
+          </div>
+        </div>
+        <label class="uiv-switch" aria-label="Tự động kết nối">
+          <input type="checkbox" id="toggleAutoConnect" data-key="auto_connect" checked>
+          <span class="uiv-slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <h2 class="section-heading">Giao diện &amp; Chế độ hiển thị</h2>
+    <section class="panel-flush">
+      <div class="list-row">
+        <div class="row-meta">
+          <div class="row-ico warn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg></div>
+          <div>
+            <div class="row-title">Chế độ Ban ngày (Daylight)</div>
+            <div class="row-desc">Tăng tương phản tối đa khi chạy dưới trời nắng</div>
+          </div>
+        </div>
+        <label class="uiv-switch" aria-label="Chế độ Ban ngày">
+          <input type="checkbox" id="toggleLightMode" data-key="light_mode">
+          <span class="uiv-slider"></span>
+        </label>
+      </div>
+      <div class="list-row">
+        <div class="row-meta">
+          <div class="row-ico info"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg></div>
+          <div>
+            <div class="row-title">Chế độ Mô phỏng (Demo Mode)</div>
+            <div class="row-desc">Giả lập số liệu ECU để kiểm tra đồng hồ</div>
+          </div>
+        </div>
+        <label class="uiv-switch" aria-label="Chế độ Mô phỏng">
+          <input type="checkbox" id="toggleDemoMode" data-key="demo_mode">
+          <span class="uiv-slider"></span>
+        </label>
+      </div>
+      <div class="theme-grid">
+        <button type="button" class="theme-option" data-theme="portrait" id="themePortrait">Cockpit Dọc</button>
+        <button type="button" class="theme-option" data-theme="landscape" id="themeLandscape">Cockpit Ngang</button>
+        <button type="button" class="theme-option" data-theme="sport" id="themeRace">Race</button>
+        <button type="button" class="theme-option" data-theme="daily" id="themeDaily">Daily</button>
+        <button type="button" class="theme-option" data-theme="classic" id="themeClassic">Classic</button>
+        <button type="button" class="theme-option" data-theme="crazy" id="themeCrazy">Crazy</button>
+      </div>
+    </section>
+
+    <h2 class="section-heading">Đơn vị &amp; Cảnh báo trên App</h2>
+    <section class="panel-flush">
+      <div class="list-row">
+        <div class="row-title">Đơn vị tốc độ</div>
+        <div class="seg-group" id="unitSpeed">
+          <button type="button" class="seg-btn active" data-val="kmh">km/h</button>
+          <button type="button" class="seg-btn" data-val="mph">mph</button>
+        </div>
+      </div>
+      <div class="list-row">
+        <div class="row-title">Đơn vị nhiệt độ</div>
+        <div class="seg-group" id="unitTemp">
+          <button type="button" class="seg-btn active" data-val="c">°C</button>
+          <button type="button" class="seg-btn" data-val="f">°F</button>
+        </div>
+      </div>
+      <div class="list-row">
+        <div>
+          <div class="row-title">Cảnh báo quá tốc độ GPS</div>
+          <div class="row-desc">Theo giới hạn tốc độ tuyến đường</div>
+        </div>
+        <label class="uiv-switch" aria-label="Cảnh báo quá tốc">
+          <input type="checkbox" id="toggleSpeedWarn" data-key="speed_warn_enabled">
+          <span class="uiv-slider"></span>
+        </label>
+      </div>
+      <div class="list-row">
+        <div>
+          <div class="row-title">Cảnh báo Shift Light</div>
+          <div class="row-desc">Nhấp nháy viền đỏ khi đạt ngưỡng vòng tua</div>
+        </div>
+        <label class="uiv-switch" aria-label="Cảnh báo shift">
+          <input type="checkbox" id="toggleShiftWarn" data-key="shift_warn_enabled" checked>
+          <span class="uiv-slider"></span>
+        </label>
+      </div>
+      <div class="list-row">
+        <div class="row-title">Ngưỡng Shift Light (x1000 RPM)</div>
+        <div class="num-input">
+          <button type="button" class="btn num-btn" id="rpmWarnDown" aria-label="Giảm RPM">-</button>
+          <div class="num-val" id="rpmWarnVal">--</div>
+          <button type="button" class="btn num-btn" id="rpmWarnUp" aria-label="Tăng RPM">+</button>
+        </div>
+      </div>
+      <div class="list-row">
+        <div>
+          <div class="row-title">Giữ màn hình luôn sáng</div>
+          <div class="row-desc">Tránh khóa màn hình khi đang lái xe</div>
+        </div>
+        <label class="uiv-switch" aria-label="Giữ màn hình sáng">
+          <input type="checkbox" id="toggleWakeLock" data-key="wake_lock" checked>
+          <span class="uiv-slider"></span>
+        </label>
+      </div>
+      <div class="list-row">
+        <div>
+          <div class="row-title">Toàn màn hình</div>
+          <div class="row-desc">Ẩn thanh trạng thái hệ thống</div>
+        </div>
+        <label class="uiv-switch" aria-label="Toàn màn hình">
+          <input type="checkbox" id="toggleFullscreen" data-key="fullscreen" checked>
+          <span class="uiv-slider"></span>
+        </label>
+      </div>
+      <div class="list-row list-row-col">
+        <div>
+          <div class="row-title">Logo hãng xe (Race Theme)</div>
+        </div>
+        <div class="seg-group" id="brandLogo">
+          <button type="button" class="seg-btn active" data-val="honda">HONDA</button>
+          <button type="button" class="seg-btn" data-val="bmw">BMW</button>
+          <button type="button" class="seg-btn" data-val="yamaha">YAMAHA</button>
+          <button type="button" class="seg-btn" data-val="ducati">DUCATI</button>
+          <button type="button" class="seg-btn" data-val="kawasaki">KAWASAKI</button>
+          <button type="button" class="seg-btn" data-val="redbull">RED BULL</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TAB ESP32-S3 v3.0 -->
+  <div id="tab-esp32" class="tab-content">
+    <h2 class="section-heading">Trạng thái Firmware &amp; Stealth Mode</h2>
+    <section class="panel-flush">
+      <div class="list-row">
+        <div>
+          <div class="row-title">Cấu hình ESP32-S3 v3.0</div>
+          <div class="row-desc" id="espSyncDesc">Kết nối BLE để đồng bộ cấu hình hai chiều</div>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnSyncCfg">Đồng bộ</button>
+      </div>
+      <div class="list-row">
+        <div>
+          <div class="row-title">Stealth Mode (Im lặng ban đêm)</div>
+          <div class="row-desc">Tắt nhạc chào &amp; tiếng bíp nhẹ, giữ nguyên cảnh báo khẩn cấp</div>
+        </div>
+        <label class="uiv-switch" aria-label="Stealth Mode">
+          <input type="checkbox" id="espStealth">
+          <span class="uiv-slider"></span>
+        </label>
+      </div>
+    </section>
+
+    <h2 class="section-heading">Loa MAX98357A &amp; Bộ xử lý DSP EQ</h2>
+    <section class="panel-flush">
+      <div class="list-row">
+        <div class="row-title">Âm lượng loa</div>
+        <select class="ctrl-select" id="espVolume">
+          <option value="0">135% Chuẩn to rõ</option>
+          <option value="1">200% Siêu xuyên cốp</option>
+          <option value="2">100% Vừa phải</option>
+          <option value="3">50% Nhỏ</option>
+          <option value="4">0% Tắt hẳn loa</option>
+        </select>
+      </div>
+      <div class="list-row">
+        <div class="row-title">Bộ lọc DSP EQ</div>
+        <select class="ctrl-select" id="espDsp">
+          <option value="0">Xuyên cốp (HPF 260Hz + Voice)</option>
+          <option value="1">Trong trẻo (HPF 200Hz)</option>
+          <option value="2">Êm dịu đêm (6.5kHz LPF)</option>
+          <option value="3">Raw Bypass</option>
+        </select>
+      </div>
+      <div class="list-row">
+        <div class="row-title">Nhạc khởi động</div>
+        <select class="ctrl-select" id="espBootTrack">
+          <option value="0">#6 Okaerinasai</option>
+          <option value="1">#7 Gundam Cockpit</option>
+          <option value="2">#12 Độ Mixi</option>
+          <option value="254">Custom (/boot.wav)</option>
+          <option value="255">Tắt nhạc chào</option>
+        </select>
+      </div>
+      <div class="list-row">
+        <div class="row-title">Cảnh báo quên tắt khóa</div>
+        <select class="ctrl-select" id="espWarnTrack">
+          <option value="3">#9 Tiếng Việt</option>
+          <option value="4">#11 Tiếng Nhật</option>
+          <option value="5">Chỉ bíp Smartkey</option>
+          <option value="254">Custom (/warn.wav)</option>
+          <option value="255">Tắt cảnh báo</option>
+        </select>
+      </div>
+      <div class="list-row list-row-col">
+        <div class="btn-grid">
+          <button type="button" class="btn btn-primary" onclick="playEspTrack(0)">Thử #6 Okaerinasai</button>
+          <button type="button" class="btn btn-primary" onclick="playEspTrack(1)">Thử #7 Gundam</button>
+          <button type="button" class="btn btn-primary" onclick="playEspTrack(2)">Thử #12 Độ Mixi</button>
+          <button type="button" class="btn btn-crimson" onclick="triggerC4Horn()">Còi Troll C4</button>
+          <button type="button" class="btn" onclick="playEspTrack(255)">Thử Custom Boot</button>
+          <button type="button" class="btn btn-crimson" onclick="playEspTrack(250)">Dừng phát</button>
+        </div>
+        <div class="inline-msg" id="espAudioMsg"></div>
+      </div>
+    </section>
+
+    <h2 class="section-heading">Sự kiện âm thanh trên xe (8-bit)</h2>
+    <section class="panel-flush">
+      <div class="list-row list-row-col">
+        <div class="flags-grid" id="soundFlagsGrid">
+          <label class="flag-item"><input type="checkbox" data-bit="1" checked> Nhạc khởi động</label>
+          <label class="flag-item"><input type="checkbox" data-bit="2" checked> Bíp BLE</label>
+          <label class="flag-item"><input type="checkbox" data-bit="4" checked> Shift RPM</label>
+          <label class="flag-item"><input type="checkbox" data-bit="8" checked> Quá tốc</label>
+          <label class="flag-item"><input type="checkbox" data-bit="16" checked> Quá nhiệt ECT</label>
+          <label class="flag-item"><input type="checkbox" data-bit="32" checked> Quên tắt khóa</label>
+          <label class="flag-item"><input type="checkbox" data-bit="64" checked> Bình yếu / Sạc</label>
+          <label class="flag-item"><input type="checkbox" data-bit="128" checked> Máy nguội</label>
+        </div>
+        <button type="button" class="btn btn-primary btn-block" id="btnSaveFlags">Áp dụng cờ âm thanh</button>
+      </div>
+    </section>
+
+    <h2 class="section-heading">Nạp file WAV tùy chỉnh (3 Slot FFat 9MB)</h2>
+    <section class="panel-flush">
+      <div class="list-row">
+        <div class="row-title">Slot lưu trữ</div>
+        <select class="ctrl-select" id="wavSlotSel">
+          <option value="0">Slot 0: Boot (/boot.wav)</option>
+          <option value="1">Slot 1: Warn (/warn.wav)</option>
+          <option value="2">Slot 2: Horn (/horn.wav)</option>
+        </select>
+      </div>
+      <div class="list-row list-row-col">
+        <input type="file" id="wavFileInput" accept=".wav,audio/wav" class="ctrl-input">
+        <div class="btn-grid">
+          <button type="button" class="btn btn-primary" id="btnUploadWav">Tải WAV qua BLE</button>
+          <button type="button" class="btn btn-crimson" id="btnDeleteWav">Xóa Slot này</button>
+        </div>
+        <div class="prog-track"><div class="prog-fill" id="wavProgFill"></div></div>
+        <div class="inline-msg" id="wavUploadMsg">Hỗ trợ WAV PCM 8/16-bit, tối đa 1 MB mỗi slot.</div>
+      </div>
+    </section>
+
+    <h2 class="section-heading">Ngưỡng bảo vệ NVS &amp; Cập nhật OTA</h2>
+    <section class="panel-flush">
+      <div class="list-row"><div class="row-title">Shift RPM (5000–14000)</div><input type="number" class="ctrl-input ctrl-input-num" id="thrShift" value="9000" min="5000" max="14000" step="250"></div>
+      <div class="list-row"><div class="row-title">Quá tốc km/h (40–160)</div><input type="number" class="ctrl-input ctrl-input-num" id="thrSpeed" value="80" min="40" max="160"></div>
+      <div class="list-row"><div class="row-title">Quá nhiệt ECT °C (85–125)</div><input type="number" class="ctrl-input ctrl-input-num" id="thrEct" value="105" min="85" max="125"></div>
+      <div class="list-row"><div class="row-title">Bình yếu (x10 V, vd 118)</div><input type="number" class="ctrl-input ctrl-input-num" id="thrVlo" value="118" min="105" max="124"></div>
+      <div class="list-row"><div class="row-title">Quá áp sạc (x10 V, vd 152)</div><input type="number" class="ctrl-input ctrl-input-num" id="thrVhi" value="152" min="145" max="165"></div>
+      <div class="list-row list-row-col">
+        <button type="button" class="btn btn-primary btn-block" id="btnSaveThresholds">Lưu ngưỡng vào bộ nhớ ESP32</button>
+      </div>
+      <div class="list-row">
+        <div class="row-title">Tên Bluetooth</div>
+        <div class="ble-name-row">
+          <input type="text" class="ctrl-input" id="espBleName" maxlength="24" value="HONDA AB125 Lor">
+          <button type="button" class="btn btn-primary" id="btnSaveBleName">Đổi</button>
+        </div>
+      </div>
+      <div class="list-row">
+        <div>
+          <div class="row-title">Wi-Fi Control Center &amp; OTA</div>
+          <div class="row-desc">AP: HONDA_AB125_OTA (http://192.168.4.1)</div>
+        </div>
+        <button type="button" class="btn btn-primary" id="btnWifiOta">Bật / Tắt</button>
+      </div>
+      <div class="list-row list-row-col">
+        <div class="row-title">Nạp Firmware OTA qua BLE (.bin)</div>
+        <input type="file" id="otaBinInput" accept=".bin,application/octet-stream" class="ctrl-input">
+        <button type="button" class="btn btn-crimson btn-block" id="btnUploadOta">Nạp Firmware (.bin)</button>
+        <div class="prog-track"><div class="prog-fill" id="otaProgFill"></div></div>
+        <div class="inline-msg" id="otaMsg"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TAB HÀNH TRÌNH -->
+  <div id="tab-map" class="tab-content">
+    <h2 class="section-heading">Quản lý dữ liệu hành trình</h2>
+    <section class="panel-flush">
+      <a class="list-row row-nav" href="trip_history.html">
+        <div>
+          <div class="row-title">Xem lịch sử hành trình</div>
+          <div class="row-desc">Danh sách chuyến đi GPS &amp; ECU đã lưu</div>
+        </div>
+        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M9 18l6-6-6-6"/></svg>
+      </a>
+      <button type="button" class="list-row row-nav" id="btnClearTrips">
+        <div>
+          <div class="row-title" style="color:var(--crimson);">Xóa toàn bộ lịch sử</div>
+          <div class="row-desc">Xóa vĩnh viễn dữ liệu các chuyến đi trên máy</div>
+        </div>
+      </button>
+    </section>
+
+    <h2 class="section-heading">Kiểu bản đồ</h2>
+    <section class="panel-flush">
+      <div class="list-row">
+        <div class="row-title">Kiểu nền bản đồ</div>
+        <div class="seg-group" id="mapStyle">
+          <button type="button" class="seg-btn active" data-val="dark">Tối</button>
+          <button type="button" class="seg-btn" data-val="light">Sáng</button>
+          <button type="button" class="seg-btn" data-val="satellite">Vệ tinh</button>
+        </div>
+      </div>
+      <div class="list-row">
+        <div class="row-title">Phương tiện định vị</div>
+        <div class="seg-group" id="mapIcon">
+          <button type="button" class="seg-btn active" data-val="moto">Xe máy</button>
+          <button type="button" class="seg-btn" data-val="car">Ô tô</button>
+          <button type="button" class="seg-btn" data-val="boat">Tàu</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- TAB NHẠC -->
+  <div id="tab-music" class="tab-content">
+    <h2 class="section-heading">Trình phát nhạc (Native Android/iOS)</h2>
+    <section class="panel-flush">
+      <div class="list-row">
+        <div>
+          <div class="row-title">Tự động ẩn khi dừng nhạc</div>
+          <div class="row-desc">Ẩn thẻ điều khiển media khi không phát</div>
+        </div>
+        <label class="uiv-switch" aria-label="Tự động ẩn trình phát">
+          <input type="checkbox" id="toggleMusicAuto" data-key="auto_hide_music" checked>
+          <span class="uiv-slider"></span>
+        </label>
+      </div>
+      <div class="list-row" id="notifAccessRow">
+        <div>
+          <div class="row-title">Quyền đọc thông báo Media</div>
+          <div class="row-desc" id="notifAccessDesc">Cần cấp để đồng bộ tên bài hát đang phát</div>
+        </div>
+        <button type="button" class="btn btn-primary" id="notifAccessBtn">Cấp quyền</button>
+      </div>
+    </section>
+  </div>
+
+  <div class="footer-note">Air Blade 125 Cockpit · Firmware ESP32-S3 v3.0</div>
+</main>
+
+<script>
+  AppShell.renderDock('settings');
+
+  const defaultThemeOrient = window.innerHeight >= window.innerWidth ? 'portrait' : 'landscape';
+  const settings = {
+    theme: localStorage.getItem('moto_orient') || localStorage.getItem('theme') || defaultThemeOrient,
+    unit_speed: localStorage.getItem('unit_speed') || 'kmh',
+    unit_temp: localStorage.getItem('unit_temp') || 'c',
+    speed_warn_enabled: localStorage.getItem('speed_warn_enabled') === 'true',
+    shift_warn_enabled: localStorage.getItem('shift_warn_enabled') !== 'false',
+    rpm_warn_val: parseInt(localStorage.getItem('rpm_warn_val') || '9', 10),
+    auto_connect: localStorage.getItem('auto_connect') !== 'false',
+    wake_lock: localStorage.getItem('wake_lock') !== 'false',
+    fullscreen: localStorage.getItem('fullscreen') !== 'false',
+    light_mode: AppShell.getTheme() === 'light',
+    map_style: localStorage.getItem('map_style') || 'dark',
+    map_icon: localStorage.getItem('map_icon') || 'moto',
+    auto_hide_music: localStorage.getItem('auto_hide_music') !== 'false',
+    demo_mode: localStorage.getItem('demo_mode') === 'true',
+    brand_logo: localStorage.getItem('brand_logo') || 'honda'
+  };
+
+  function save(key, val) {
+    settings[key] = val;
+    localStorage.setItem(key, val);
+  }
+
+  document.getElementById('backBtn').addEventListener('click', () => AppShell.goBack());
+
+  document.querySelectorAll('.tab-btn').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tab-btn').forEach((b) => {
+        b.classList.remove('active');
+        b.setAttribute('aria-selected', 'false');
+      });
+      document.querySelectorAll('.tab-content').forEach((c) => c.classList.remove('active'));
+      btn.classList.add('active');
+      btn.setAttribute('aria-selected', 'true');
+      document.getElementById(btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  const themeMap = {
+    portrait: 'themePortrait', landscape: 'themeLandscape',
+    sport: 'themeRace', daily: 'themeDaily',
+    classic: 'themeClassic', crazy: 'themeCrazy'
+  };
+  document.getElementById(themeMap[settings.theme])?.classList.add('active');
+  document.querySelectorAll('.theme-option').forEach((el) => {
+    el.addEventListener('click', () => {
+      document.querySelectorAll('.theme-option').forEach((e) => e.classList.remove('active'));
+      el.classList.add('active');
+      save('theme', el.dataset.theme);
+      if (el.dataset.theme === 'portrait' || el.dataset.theme === 'landscape') {
+        localStorage.setItem('moto_orient', el.dataset.theme);
+      }
+    });
+  });
+
+  function initToggle(id, key) {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.checked = !!settings[key];
+    el.addEventListener('change', () => {
+      save(key, el.checked);
+      if (key === 'light_mode') {
+        AppShell.setTheme(el.checked ? 'light' : 'dark');
+      }
+    });
+  }
+  initToggle('toggleAutoConnect', 'auto_connect');
+  initToggle('toggleSpeedWarn', 'speed_warn_enabled');
+  initToggle('toggleShiftWarn', 'shift_warn_enabled');
+  initToggle('toggleWakeLock', 'wake_lock');
+  initToggle('toggleFullscreen', 'fullscreen');
+  initToggle('toggleLightMode', 'light_mode');
+  initToggle('toggleMusicAuto', 'auto_hide_music');
+  initToggle('toggleDemoMode', 'demo_mode');
+
+  // Keep light_mode switch synced when user taps topbar Day/Night button
+  document.querySelectorAll('[data-theme-toggle]').forEach((b) => {
+    b.addEventListener('click', () => {
+      const cb = document.getElementById('toggleLightMode');
+      if (cb) cb.checked = AppShell.getTheme() === 'light';
+    });
+  });
+
+  function initSelector(id, key) {
+    const container = document.getElementById(id);
+    if (!container) return;
+    container.querySelectorAll('.seg-btn').forEach((btn) => {
+      btn.classList.toggle('active', btn.dataset.val === settings[key]);
+      btn.addEventListener('click', () => {
+        container.querySelectorAll('.seg-btn').forEach((b) => b.classList.remove('active'));
+        btn.classList.add('active');
+        save(key, btn.dataset.val);
+      });
+    });
+  }
+  initSelector('unitSpeed', 'unit_speed');
+  initSelector('unitTemp', 'unit_temp');
+  initSelector('mapStyle', 'map_style');
+  initSelector('mapIcon', 'map_icon');
+  initSelector('brandLogo', 'brand_logo');
+
+  function initNumInput(upId, downId, valId, key, min, max, step) {
+    const valEl = document.getElementById(valId);
+    valEl.textContent = settings[key] + 'k';
+    document.getElementById(upId).addEventListener('click', () => {
+      const v = Math.min(max, settings[key] + step);
+      save(key, v);
+      valEl.textContent = v + 'k';
+    });
+    document.getElementById(downId).addEventListener('click', () => {
+      const v = Math.max(min, settings[key] - step);
+      save(key, v);
+      valEl.textContent = v + 'k';
+    });
+  }
+  initNumInput('rpmWarnUp', 'rpmWarnDown', 'rpmWarnVal', 'rpm_warn_val', 4, 16, 1);
+
+  document.getElementById('btnClearTrips').addEventListener('click', () => {
+    if (confirm('Bạn có chắc muốn xóa toàn bộ lịch sử hành trình không?')) {
+      TripTracker.clearAllTrips();
+      alert('Đã xóa toàn bộ lịch sử!');
+    }
+  });
+
+  async function refreshNotifAccessStatus() {
+    const desc = document.getElementById('notifAccessDesc');
+    const btn = document.getElementById('notifAccessBtn');
+    if (!window.Capacitor || !Capacitor.Plugins || !Capacitor.Plugins.MediaControlPlugin) {
+      document.getElementById('notifAccessRow').style.display = 'none';
+      return;
+    }
+    try {
+      const { granted } = await Capacitor.Plugins.MediaControlPlugin.isNotificationAccessGranted();
+      if (granted) {
+        desc.textContent = 'Đã cấp quyền, trình phát nhạc sẽ tự đồng bộ.';
+        btn.textContent = 'Đã bật';
+        btn.disabled = true;
+      }
+    } catch (e) {
+      document.getElementById('notifAccessRow').style.display = 'none';
+    }
+  }
+  document.getElementById('notifAccessBtn').addEventListener('click', async () => {
+    try { await Capacitor.Plugins.MediaControlPlugin.openNotificationAccessSettings(); } catch (e) {}
+  });
+  refreshNotifAccessStatus();
+
+  function renderBleStatus(status, extra) {
+    const pill = document.getElementById('bleText');
+    const btn = document.getElementById('scanBtn');
+    pill.className = 'ble-pill' + (status === 'connected' ? ' ok' : (status === 'scanning' || status === 'connecting' ? ' warn' : ''));
+    switch (status) {
+      case 'scanning': pill.textContent = 'Đang quét...'; break;
+      case 'connecting': pill.textContent = 'Đang kết nối...'; break;
+      case 'connected': pill.textContent = 'ONLINE'; btn.textContent = 'Đã kết nối'; break;
+      case 'disconnected': pill.textContent = 'OFFLINE'; btn.textContent = 'Quét BLE'; break;
+      case 'error': pill.textContent = 'Lỗi: ' + (extra || ''); btn.textContent = 'Quét BLE'; break;
+    }
+  }
+  if (window.BLEManager) {
+    BLEManager.onStatus(renderBleStatus);
+  }
+
+  document.getElementById('scanBtn').addEventListener('click', async () => {
+    if (window.AndroidDash && window.AndroidDash.connectBle) {
+      window.AndroidDash.connectBle();
+      return;
+    }
+    if (!window.BLEManager || !BLEManager.isAvailable()) {
+      document.getElementById('bleText').textContent = 'Chỉ hỗ trợ trên App / Chrome BLE';
+      return;
+    }
+    try {
+      const device = await BLEManager.scanAndConnect();
+      document.getElementById('bleText').textContent = device.name || 'ONLINE';
+      document.getElementById('bleText').className = 'ble-pill ok';
+      document.getElementById('scanBtn').textContent = 'Đã kết nối';
+    } catch (e) {
+      document.getElementById('bleText').textContent = 'Lỗi: ' + e.message;
+    }
+  });
+
+  // --- ESP32-S3 v3.0 Controls ---
+  function applyEspConfigToUi(cfg) {
+    if (!cfg) return;
+    document.getElementById('espSyncDesc').textContent =
+      `Firmware v${(cfg.fw / 10).toFixed(1)} · Slots: Boot=${cfg.slots?.[0] ? 'Có' : 'Trống'}, Warn=${cfg.slots?.[1] ? 'Có' : 'Trống'}, Horn=${cfg.slots?.[2] ? 'Có' : 'Trống'}`;
+    document.getElementById('espStealth').checked = !!cfg.stealth;
+    document.getElementById('espVolume').value = String(cfg.vol ?? 0);
+    document.getElementById('espDsp').value = String(cfg.dsp ?? 0);
+    document.getElementById('espBootTrack').value = String(cfg.boot ?? 0);
+    document.getElementById('espWarnTrack').value = String(cfg.warn ?? 3);
+    document.getElementById('thrShift').value = cfg.shift ?? 9000;
+    document.getElementById('thrSpeed').value = cfg.spd ?? 80;
+    document.getElementById('thrEct').value = cfg.ect ?? 105;
+    document.getElementById('thrVlo').value = cfg.vLo ?? 118;
+    document.getElementById('thrVhi').value = cfg.vHi ?? 152;
+    if (cfg.name) {
+      document.getElementById('espBleName').value = cfg.name;
+      document.getElementById('bleDevLabel').textContent = cfg.name;
+    }
+    if (typeof cfg.flags === 'number') {
+      document.querySelectorAll('#soundFlagsGrid input[type=checkbox]').forEach((cb) => {
+        cb.checked = (cfg.flags & Number(cb.dataset.bit)) !== 0;
+      });
+    }
+  }
+  window.addEventListener('esp_config', (e) => applyEspConfigToUi(e.detail));
+
+  async function requireBle(fn, msgId) {
+    const el = msgId ? document.getElementById(msgId) : document.getElementById('espAudioMsg');
+    if (!window.BLEManager) return;
+    try {
+      const ok = await fn();
+      if (!ok && el) el.textContent = 'Chưa kết nối BLE với ESP32-S3.';
+      else if (el) el.textContent = 'Đã gửi lệnh xuống ESP32-S3.';
+    } catch (err) {
+      if (el) el.textContent = 'Lỗi: ' + err.message;
+    }
+  }
+
+  window.playEspTrack = (id) => requireBle(() => BLEManager.playTrack(id));
+  window.triggerC4Horn = () => requireBle(() => BLEManager.triggerC4Audio());
+
+  document.getElementById('btnSyncCfg').addEventListener('click', () =>
+    requireBle(async () => {
+      await BLEManager.requestConfig();
+      const cfg = await BLEManager.readEspConfig();
+      if (cfg) applyEspConfigToUi(cfg);
+      return !!cfg;
+    }, 'espAudioMsg')
+  );
+  document.getElementById('espStealth').addEventListener('change', (e) => requireBle(() => BLEManager.setStealthMode(e.target.checked)));
+  document.getElementById('espVolume').addEventListener('change', (e) => requireBle(() => BLEManager.setVolume(Number(e.target.value))));
+  document.getElementById('espDsp').addEventListener('change', (e) => requireBle(() => BLEManager.setDspProfile(Number(e.target.value))));
+  document.getElementById('espBootTrack').addEventListener('change', (e) => requireBle(() => BLEManager.selectBootTrack(Number(e.target.value))));
+  document.getElementById('espWarnTrack').addEventListener('change', (e) => requireBle(() => BLEManager.selectWarnTrack(Number(e.target.value))));
+  document.getElementById('btnSaveFlags').addEventListener('click', () => {
+    let mask = 0;
+    document.querySelectorAll('#soundFlagsGrid input[type=checkbox]').forEach((cb) => { if (cb.checked) mask |= Number(cb.dataset.bit); });
+    requireBle(() => BLEManager.setSoundFlags(mask));
+  });
+  document.getElementById('btnSaveThresholds').addEventListener('click', () =>
+    requireBle(() => BLEManager.setThresholds({
+      shiftRpm: Number(document.getElementById('thrShift').value),
+      speedKmh: Number(document.getElementById('thrSpeed').value),
+      ectC: Number(document.getElementById('thrEct').value),
+      voltLow10: Number(document.getElementById('thrVlo').value),
+      voltHigh10: Number(document.getElementById('thrVhi').value)
+    }))
+  );
+  document.getElementById('btnSaveBleName').addEventListener('click', () =>
+    requireBle(() => BLEManager.setBleName(document.getElementById('espBleName').value))
+  );
+  document.getElementById('btnWifiOta').addEventListener('click', () => requireBle(() => BLEManager.toggleWifiOta(), 'otaMsg'));
+  document.getElementById('btnDeleteWav').addEventListener('click', () =>
+    requireBle(() => BLEManager.deleteWavSlot(Number(document.getElementById('wavSlotSel').value)), 'wavUploadMsg')
+  );
+  document.getElementById('btnUploadWav').addEventListener('click', async () => {
+    const file = document.getElementById('wavFileInput').files[0];
+    const msg = document.getElementById('wavUploadMsg');
+    const fill = document.getElementById('wavProgFill');
+    if (!file) { msg.textContent = 'Vui lòng chọn file .WAV trước.'; return; }
+    try {
+      const buf = await file.arrayBuffer();
+      const slot = Number(document.getElementById('wavSlotSel').value);
+      msg.textContent = 'Đang truyền WAV qua BLE...';
+      await BLEManager.uploadCustomWav(buf, slot, (p) => { fill.style.width = Math.round(p * 100) + '%'; });
+      msg.textContent = 'Upload WAV hoàn tất.';
+    } catch (e) {
+      msg.textContent = 'Lỗi upload WAV: ' + e.message;
+    }
+  });
+  document.getElementById('btnUploadOta').addEventListener('click', async () => {
+    const file = document.getElementById('otaBinInput').files[0];
+    const msg = document.getElementById('otaMsg');
+    const fill = document.getElementById('otaProgFill');
+    if (!file) { msg.textContent = 'Vui lòng chọn file firmware .bin trước.'; return; }
+    try {
+      const buf = await file.arrayBuffer();
+      msg.textContent = 'Đang nạp Firmware OTA qua BLE...';
+      await BLEManager.uploadOtaFirmware(buf, (p) => { fill.style.width = Math.round(p * 100) + '%'; });
+      msg.textContent = 'Nạp Firmware thành công! ESP32 đang khởi động lại...';
+    } catch (e) {
+      msg.textContent = 'Lỗi OTA: ' + e.message;
+    }
+  });
+</script>
+</body>
+</html>

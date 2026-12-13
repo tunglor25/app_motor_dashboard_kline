@@ -1,0 +1,1528 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<title>Air Blade 125 · Cockpit Dọc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    const saved = localStorage.getItem('moto_theme');
+    const isLight = saved ? saved === 'light' : localStorage.getItem('light_mode') === 'true';
+    document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+    if (isLight) document.documentElement.classList.add('light-theme');
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg-ground: #07090d;
+    --bg-surface: #10141d;
+    --bg-raised: #171c28;
+    --bg-inset: #0b0e15;
+    --border-hair: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text-primary: #f4f6fa;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --crimson: #e61e2a;
+    --crimson-soft: rgba(230, 30, 42, 0.16);
+    --crimson-border: rgba(230, 30, 42, 0.48);
+
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --accent-border: rgba(56, 189, 248, 0.45);
+
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.14);
+    --ok-border: rgba(34, 197, 94, 0.45);
+
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.15);
+    --warn-border: rgba(245, 158, 11, 0.45);
+
+    --track-arc: rgba(255, 255, 255, 0.10);
+    --tick-color: rgba(255, 255, 255, 0.36);
+    --needle-color: #f4f6fa;
+
+    --font-display: 'Chakra Petch', 'Rajdhani', system-ui, sans-serif;
+    --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg-ground: #eef2f7;
+    --bg-surface: #ffffff;
+    --bg-raised: #e2e8f0;
+    --bg-inset: #f4f7fa;
+    --border-hair: rgba(15, 23, 42, 0.13);
+    --border-strong: rgba(15, 23, 42, 0.24);
+    --text-primary: #0b111c;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    --crimson: #c8101c;
+    --crimson-soft: rgba(200, 16, 28, 0.11);
+    --crimson-border: rgba(200, 16, 28, 0.45);
+
+    --accent: #0284c7;
+    --accent-soft: rgba(2, 132, 199, 0.12);
+    --accent-border: rgba(2, 132, 199, 0.45);
+
+    --ok: #15803d;
+    --ok-soft: rgba(21, 128, 61, 0.12);
+    --ok-border: rgba(21, 128, 61, 0.42);
+
+    --warn: #b45309;
+    --warn-soft: rgba(180, 83, 9, 0.12);
+    --warn-border: rgba(180, 83, 9, 0.45);
+
+    --track-arc: rgba(15, 23, 42, 0.12);
+    --tick-color: rgba(15, 23, 42, 0.42);
+    --needle-color: #0b111c;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100dvh;
+    background-color: var(--bg-ground);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.35;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  button:focus-visible, a:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  .app-frame {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    max-width: 520px;
+    margin: 0 auto;
+    padding-bottom: calc(68px + max(10px, env(safe-area-inset-bottom)));
+  }
+
+  /* ================= SHIFT FLASH BORDER ================= */
+  .shift-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 95;
+    border: 4px solid var(--crimson);
+    background-color: rgba(230, 30, 42, 0.12);
+    opacity: 0;
+    transition: opacity 90ms ease;
+  }
+  .shift-flash.active {
+    opacity: 1;
+  }
+
+  /* ================= TOP COCKPIT BAR ================= */
+  .topbar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: max(8px, env(safe-area-inset-top)) 12px 8px;
+    border-bottom: 1px solid var(--border-hair);
+    background-color: var(--bg-ground);
+  }
+
+  .brand-status {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+
+  .brand-tag {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.05;
+  }
+
+  .brand-name {
+    font-family: var(--font-display);
+    font-size: 14px;
+    font-weight: 700;
+    color: var(--text-primary);
+    white-space: nowrap;
+  }
+
+  .brand-name b {
+    color: var(--crimson);
+  }
+
+  .brand-sub {
+    font-family: var(--font-mono);
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  .ble-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 36px;
+    padding: 5px 10px;
+    border-radius: 99px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .ble-btn.ok { background-color: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+  .ble-btn.warn { background-color: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+  .ble-btn.info { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .ble-btn.err { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
+  .ble-btn svg { width: 14px; height: 14px; flex-shrink: 0; }
+
+  .top-tools {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+  }
+  .tool-btn:active { transform: scale(0.95); }
+  .tool-btn.active { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .tool-btn svg { width: 19px; height: 19px; }
+
+  /* ================= SAFETY ALERT STRIP ================= */
+  .alert-strip {
+    display: none;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 12px 0;
+  }
+  .alert-strip.visible {
+    display: flex;
+  }
+  .alert-chip {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 700;
+    border: 1px solid var(--crimson-border);
+    background-color: var(--crimson-soft);
+    color: var(--crimson);
+  }
+  .alert-chip.warn {
+    border-color: var(--warn-border);
+    background-color: var(--warn-soft);
+    color: var(--warn);
+  }
+  .alert-chip.info {
+    border-color: var(--accent-border);
+    background-color: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* ================= MAIN COCKPIT STAGE ================= */
+  .cockpit-body {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    padding: 10px 12px;
+  }
+
+  /* Shift LED Bar */
+  .led-bar {
+    display: grid;
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+  }
+  .led-seg {
+    height: 8px;
+    border-radius: 3px;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--border-hair);
+    transition: background-color 60ms linear;
+  }
+  .led-seg.on-ok { background-color: var(--ok); border-color: var(--ok); }
+  .led-seg.on-accent { background-color: var(--accent); border-color: var(--accent); }
+  .led-seg.on-warn { background-color: var(--warn); border-color: var(--warn); }
+  .led-seg.on-red { background-color: var(--crimson); border-color: var(--crimson); }
+
+  /* Instrument Cluster Panel */
+  .cluster-card {
+    position: relative;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    border-radius: 18px;
+    padding: 10px 10px 12px;
+    display: grid;
+    grid-template-columns: 28px minmax(0, 1fr) 28px;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .side-bar-col {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+    height: 190px;
+  }
+  .side-bar-lbl {
+    font-family: var(--font-mono);
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+  .side-bar-track {
+    flex: 1;
+    width: 10px;
+    border-radius: 99px;
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-hair);
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-end;
+  }
+  .side-bar-fill {
+    width: 100%;
+    height: 0%;
+    background-color: var(--accent);
+    transition: height 80ms linear, background-color 150ms ease;
+  }
+  .side-bar-fill.load {
+    background-color: var(--ok);
+  }
+  .side-bar-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+
+  .dial-wrap {
+    position: relative;
+    width: 100%;
+    max-width: 280px;
+    aspect-ratio: 1 / 0.88;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .dial-svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    overflow: visible;
+  }
+
+  .dial-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-top: 14px;
+    pointer-events: none;
+  }
+
+  .speed-value {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(54px, 16vw, 74px);
+    font-weight: 700;
+    line-height: 0.94;
+    color: var(--text-primary);
+  }
+
+  .speed-unit {
+    font-family: var(--font-mono);
+    font-size: 12px;
+    font-weight: 700;
+    color: var(--text-secondary);
+    margin-top: 2px;
+  }
+
+  .rpm-readout {
+    margin-top: 6px;
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--accent);
+  }
+
+  .state-chip {
+    margin-top: 6px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--border-hair);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+  .state-chip.ok { background-color: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+  .state-chip.warn { background-color: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+  .state-chip.err { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
+  .state-chip.info { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+
+  /* ================= 6-CELL PRECISION TELEMETRY ================= */
+  .tele-grid {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+  }
+
+  .tele-cell {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    border-radius: 12px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .tele-cell.warn { background-color: var(--warn-soft); border-color: var(--warn-border); }
+  .tele-cell.err { background-color: var(--crimson-soft); border-color: var(--crimson-border); }
+
+  .tele-lbl {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tele-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .tele-sub {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 11px;
+    color: var(--text-secondary);
+  }
+
+  /* ================= TRIP RECORDER BAR ================= */
+  .trip-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    border-radius: 12px;
+    padding: 9px 12px;
+  }
+  .trip-stats {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+  }
+  .trip-stat {
+    display: flex;
+    flex-direction: column;
+    white-space: nowrap;
+  }
+  .trip-stat-lbl {
+    font-size: 10px;
+    color: var(--text-secondary);
+    font-weight: 600;
+  }
+  .trip-stat-val {
+    font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--text-primary);
+  }
+  .trip-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    border-radius: 10px;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .trip-btn.recording {
+    background-color: var(--crimson-soft);
+    border-color: var(--crimson-border);
+    color: var(--crimson);
+  }
+
+  /* ================= QUICK ESP32 v3.0 CONTROLS ================= */
+  .ctrl-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 8px;
+  }
+  .ctrl-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 50px;
+    padding: 6px 4px;
+    border-radius: 12px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease, transform 120ms ease;
+  }
+  .ctrl-btn:active { transform: scale(0.96); }
+  .ctrl-btn.active { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .ctrl-btn.crimson { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
+  .ctrl-btn svg { width: 17px; height: 17px; }
+  .ctrl-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); font-weight: 600; }
+
+  .throttle-pad {
+    display: none;
+    width: 100%;
+    min-height: 46px;
+    border-radius: 12px;
+    background-color: var(--crimson-soft);
+    border: 1px solid var(--crimson-border);
+    color: var(--crimson);
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+  }
+  .throttle-pad.visible {
+    display: flex;
+  }
+  .throttle-pad.pressed {
+    background-color: var(--crimson);
+    color: #ffffff;
+  }
+
+  /* ================= 5-TAB BOTTOM DOCK ================= */
+  .app-dock {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 60;
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 4px;
+    padding: 6px 8px max(8px, env(safe-area-inset-bottom));
+    background-color: var(--bg-surface);
+    border-top: 1px solid var(--border-hair);
+  }
+  .dock-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    padding: 4px 2px;
+    border-radius: 10px;
+    background: transparent;
+    border: 1px solid transparent;
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 11px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
+  }
+  .dock-item svg { width: 20px; height: 20px; }
+  .dock-item.active {
+    background-color: var(--crimson-soft);
+    border-color: var(--crimson-border);
+    color: var(--text-primary);
+  }
+  .dock-item.active svg { color: var(--crimson); }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="shift-flash" id="shiftFlashOverlay" aria-hidden="true"></div>
+
+<div class="app-frame">
+  <!-- TOP COCKPIT BAR -->
+  <header class="topbar">
+    <div class="brand-status">
+      <div class="brand-tag">
+        <div class="brand-name">AIR BLADE <b>125</b></div>
+        <div class="brand-sub" id="fwTag">eSP+ · ESP32</div>
+      </div>
+      <button type="button" class="ble-btn" id="btnBleConnect" aria-label="Kết nối Bluetooth ESP32">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>
+        <span id="bleStatusTxt">OFFLINE</span>
+      </button>
+    </div>
+
+    <div class="top-tools">
+      <button type="button" class="tool-btn" id="btnTheme" aria-label="Đổi giao diện Ngày hoặc Đêm" title="Ngày / Đêm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+      </button>
+      <button type="button" class="tool-btn" id="btnAudio" aria-label="Bật hoặc tắt tiếng pô giả lập" aria-pressed="false" title="Tiếng pô giả lập">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/><path d="M19.07 4.93a10 10 0 0 1 0 14.14"/></svg>
+      </button>
+      <button type="button" class="tool-btn" id="btnOrient" aria-label="Xoay sang màn hình ngang" title="Xoay ngang">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="6" width="18" height="12" rx="2"/><path d="M7 12h10"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <!-- DYNAMIC HEALTH & SAFETY STRIP -->
+  <div class="alert-strip" id="alertStrip" role="status" aria-live="polite"></div>
+
+  <!-- MAIN COCKPIT STAGE -->
+  <main class="cockpit-body">
+    <!-- 16-LED Progressive Shift Bar -->
+    <div class="led-bar" id="ledBar" aria-hidden="true"></div>
+
+    <!-- Center Radial Instrument Cluster -->
+    <section class="cluster-card" aria-label="Cụm đồng hồ tốc độ và vòng tua">
+      <div class="side-bar-col" aria-label="Mở bướm ga TPS">
+        <span class="side-bar-lbl">TPS</span>
+        <div class="side-bar-track"><div class="side-bar-fill" id="tpsBarFill"></div></div>
+        <span class="side-bar-val" id="tpsSideVal">--</span>
+      </div>
+
+      <div class="dial-wrap">
+        <svg class="dial-svg" viewBox="0 0 260 228" aria-hidden="true">
+          <path id="tachTrack" fill="none" stroke="var(--track-arc)" stroke-width="14" stroke-linecap="round" />
+          <path id="tachRedlineZone" fill="none" stroke="rgba(230,30,42,0.32)" stroke-width="14" stroke-linecap="butt" />
+          <path id="tachFill" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" />
+          <g id="tachTicks"></g>
+          <g id="tachNeedleGroup">
+            <line x1="130" y1="30" x2="130" y2="12" stroke="var(--crimson)" stroke-width="4" stroke-linecap="round" />
+          </g>
+        </svg>
+
+        <div class="dial-center">
+          <div class="speed-value" id="valSpeed">--</div>
+          <div class="speed-unit" id="lblSpeedUnit">km/h</div>
+          <div class="rpm-readout" id="valRpm">-- RPM</div>
+          <div class="state-chip" id="stateChip">Chờ kết nối</div>
+        </div>
+      </div>
+
+      <div class="side-bar-col" aria-label="Tải động cơ Load">
+        <span class="side-bar-lbl">LOAD</span>
+        <div class="side-bar-track"><div class="side-bar-fill load" id="loadBarFill"></div></div>
+        <span class="side-bar-val" id="loadSideVal">--</span>
+      </div>
+    </section>
+
+    <!-- 6-Cell Precision Telemetry Grid -->
+    <section class="tele-grid" aria-label="Thông số động cơ thời gian thực">
+      <div class="tele-cell" id="cellEct">
+        <span class="tele-lbl">Nước mát (ECT)</span>
+        <span class="tele-val" id="valEct">--</span>
+        <span class="tele-sub" id="subIat">IAT --</span>
+      </div>
+      <div class="tele-cell" id="cellVolt">
+        <span class="tele-lbl">Ắc quy (Volt)</span>
+        <span class="tele-val" id="valVolt">--</span>
+        <span class="tele-sub" id="subStand">Chống: --</span>
+      </div>
+      <div class="tele-cell">
+        <span class="tele-lbl">Bướm ga (TPS)</span>
+        <span class="tele-val" id="valTps">--</span>
+        <span class="tele-sub" id="subLoad">Tải: --</span>
+      </div>
+      <div class="tele-cell">
+        <span class="tele-lbl">Áp suất MAP</span>
+        <span class="tele-val" id="valMap">--</span>
+        <span class="tele-sub" id="subBaro">Baro: --</span>
+      </div>
+      <div class="tele-cell">
+        <span class="tele-lbl">STFT / O2</span>
+        <span class="tele-val" id="valStft">--</span>
+        <span class="tele-sub" id="subO2">O2: --</span>
+      </div>
+      <div class="tele-cell">
+        <span class="tele-lbl">Phun Ti / Lửa</span>
+        <span class="tele-val" id="valTi">--</span>
+        <span class="tele-sub" id="subIgn">Ign: --</span>
+      </div>
+    </section>
+
+    <!-- Live Trip Bar -->
+    <section class="trip-bar" aria-label="Ghi hành trình GPS">
+      <div class="trip-stats">
+        <div class="trip-stat">
+          <span class="trip-stat-lbl">Quãng đường</span>
+          <span class="trip-stat-val" id="tripDistVal">0.00 km</span>
+        </div>
+        <div class="trip-stat">
+          <span class="trip-stat-lbl">Thời gian</span>
+          <span class="trip-stat-val" id="tripTimeVal">00:00</span>
+        </div>
+        <div class="trip-stat">
+          <span class="trip-stat-lbl">Đỉnh tốc</span>
+          <span class="trip-stat-val" id="tripMaxVal">--</span>
+        </div>
+      </div>
+      <button type="button" class="trip-btn" id="btnTripToggle">Ghi hành trình</button>
+    </section>
+
+    <!-- Quick 1-Tap ESP32 v3.0 Control Bar -->
+    <section class="ctrl-strip" aria-label="Điều khiển nhanh ESP32 v3.0">
+      <button type="button" class="ctrl-btn crimson" id="btnC4">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
+        <span>Còi C4</span>
+        <span class="ctrl-sub">Phát loa</span>
+      </button>
+      <button type="button" class="ctrl-btn" id="btnStealth" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/></svg>
+        <span>Stealth</span>
+        <span class="ctrl-sub" id="subStealth">Tắt</span>
+      </button>
+      <button type="button" class="ctrl-btn" id="btnDsp">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+        <span>DSP EQ</span>
+        <span class="ctrl-sub" id="subDsp">Xuyên cốp</span>
+      </button>
+      <button type="button" class="ctrl-btn" id="btnDemo" aria-pressed="false">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        <span>Demo</span>
+        <span class="ctrl-sub" id="subDemo">Tắt</span>
+      </button>
+    </section>
+
+    <!-- Hold-to-Rev Test Throttle Pad (Shown in Demo Mode) -->
+    <button type="button" class="throttle-pad" id="btnTestThrottle">GIỮ ĐỂ VẶN GA (DEMO)</button>
+  </main>
+</div>
+
+<!-- UNIFIED 5-TAB BOTTOM DOCK -->
+<nav class="app-dock" aria-label="Điều hướng chính">
+  <button type="button" class="dock-item active" aria-current="page" data-nav="dash">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 14l4-4"/><path d="M3.34 19a10 10 0 1 1 17.32 0"/></svg>
+    <span>Đồng hồ</span>
+  </button>
+  <button type="button" class="dock-item" data-nav="diagnostics">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+    <span>Chẩn đoán</span>
+  </button>
+  <button type="button" class="dock-item" data-nav="drag">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2 2"/><path d="M9 3h6"/></svg>
+    <span>Drag</span>
+  </button>
+  <button type="button" class="dock-item" data-nav="trips">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6l6-3 6 3 6-3v15l-6 3-6-3-6 3z"/><path d="M9 3v15"/><path d="M15 6v15"/></svg>
+    <span>Hành trình</span>
+  </button>
+  <button type="button" class="dock-item" data-nav="settings">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.82 1 1.48 1.05H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+    <span>ESP32</span>
+  </button>
+</nav>
+
+<script>
+(function () {
+  // Optionally load web BLE/Trip modules only when not inside Android/iOS native WebView
+  if (!window.AndroidDash) {
+    ['js/data_engine.js', 'js/ble_manager.js', 'js/trip_tracker.js'].forEach((src) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.defer = true;
+      s.onerror = () => {};
+      document.head.appendChild(s);
+    });
+  }
+
+  localStorage.setItem('moto_orient', 'portrait');
+
+  const DSP_NAMES = ['Xuyên cốp', 'Trong trẻo', 'Êm đêm', 'Raw Bypass'];
+  const BLE_SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+  const BLE_CHAR_TELE    = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+  const BLE_CHAR_CTRL    = 'aab1c2d3-e4f5-4a6b-8c7d-1e2f3a4b5c6d';
+
+  const MAX_RPM = 11000;
+  const START_DEG = -220;
+  const SWEEP_DEG = 260;
+  const CX = 130, CY = 122, R = 104;
+
+  const state = {
+    bleConnected: false,
+    bleState: 'OFFLINE',
+    ecuConnected: false,
+    hasReading: false,
+    demoMode: false,
+    demoHeld: false,
+    demoStartTs: 0,
+    audioEnabled: false,
+    stealthMode: false,
+    dspProfile: 0,
+    fwVersion: 0,
+    honda72Mode: false,
+    unitSpeed: localStorage.getItem('unit_speed') || 'kmh',
+    unitTemp: localStorage.getItem('unit_temp') || 'c',
+    rpm: null,
+    dispRpm: 0,
+    speed: null,
+    dispSpeed: 0,
+    ect: null,
+    iat: null,
+    tps: null,
+    mapKpa: null,
+    baroKpa: null,
+    volt: null,
+    o2: null,
+    stft: null,
+    ltft: null,
+    engineLoad: null,
+    ignitionTiming: null,
+    injectorTi: null,
+    sideStandDown: false,
+    brakePressed: false,
+    idlingStopActive: false,
+    dtcPresent: false,
+    dtcCount: 0,
+    lowBatt: false,
+    chargeFault: false,
+    coldEngine: false,
+    warmReady: false,
+    overheat: false,
+    isTripRecording: false,
+    tripKm: 0,
+    liveTripElapsedMs: 0,
+    tripMaxSpeed: 0,
+    peakSpeed: 0,
+    webCtrlChar: null
+  };
+
+  // --- SVG Geometry Helpers ---
+  function polar(deg, radius) {
+    const rad = (deg * Math.PI) / 180;
+    return [CX + radius * Math.cos(rad), CY + radius * Math.sin(rad)];
+  }
+  function arcPath(startDeg, endDeg, radius) {
+    const [sx, sy] = polar(startDeg, radius);
+    const [ex, ey] = polar(endDeg, radius);
+    const largeArc = Math.abs(endDeg - startDeg) > 180 ? 1 : 0;
+    return `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${radius} ${radius} 0 ${largeArc} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+  }
+
+  // Build static gauge geometry once
+  document.getElementById('tachTrack').setAttribute('d', arcPath(START_DEG, START_DEG + SWEEP_DEG, R));
+  const redStart = START_DEG + (9000 / MAX_RPM) * SWEEP_DEG;
+  document.getElementById('tachRedlineZone').setAttribute('d', arcPath(redStart, START_DEG + SWEEP_DEG, R));
+
+  const ticksG = document.getElementById('tachTicks');
+  for (let i = 0; i <= 22; i++) {
+    const frac = i / 22;
+    const deg = START_DEG + frac * SWEEP_DEG;
+    const isMajor = i % 2 === 0;
+    const rOut = R - 10;
+    const rIn = isMajor ? R - 20 : R - 15;
+    const [x1, y1] = polar(deg, rOut);
+    const [x2, y2] = polar(deg, rIn);
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', x1.toFixed(1));
+    line.setAttribute('y1', y1.toFixed(1));
+    line.setAttribute('x2', x2.toFixed(1));
+    line.setAttribute('y2', y2.toFixed(1));
+    line.setAttribute('stroke', i >= 18 ? 'var(--crimson)' : 'var(--tick-color)');
+    line.setAttribute('stroke-width', isMajor ? '2' : '1.2');
+    ticksG.appendChild(line);
+
+    if (isMajor) {
+      const numVal = i / 2;
+      const [tx, ty] = polar(deg, R - 30);
+      const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      txt.setAttribute('x', tx.toFixed(1));
+      txt.setAttribute('y', (ty + 3.5).toFixed(1));
+      txt.setAttribute('text-anchor', 'middle');
+      txt.setAttribute('fill', numVal >= 9 ? 'var(--crimson)' : 'var(--text-secondary)');
+      txt.setAttribute('font-family', 'JetBrains Mono, monospace');
+      txt.setAttribute('font-size', '10');
+      txt.setAttribute('font-weight', '700');
+      txt.textContent = String(numVal);
+      ticksG.appendChild(txt);
+    }
+  }
+
+  const ledBar = document.getElementById('ledBar');
+  const ledSegs = [];
+  for (let i = 0; i < 16; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'led-seg';
+    ledBar.appendChild(seg);
+    ledSegs.push(seg);
+  }
+
+  // --- Theme Toggle ---
+  document.getElementById('btnTheme').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    document.documentElement.classList.toggle('light-theme', next === 'light');
+    localStorage.setItem('moto_theme', next);
+    localStorage.setItem('light_mode', next === 'light' ? 'true' : 'false');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', next === 'light' ? '#eef2f7' : '#07090d');
+  });
+
+  // --- Orientation Switch ---
+  window.setOrientPreference = function (mode) {
+    if (mode) localStorage.setItem('moto_orient', mode);
+  };
+  document.getElementById('btnOrient').addEventListener('click', () => {
+    localStorage.setItem('moto_orient', 'landscape');
+    if (window.AndroidDash && window.AndroidDash.setOrientationMode) {
+      window.AndroidDash.setOrientationMode('landscape');
+    } else {
+      window.location.href = 'landscape.html';
+    }
+  });
+
+  // --- Navigation Dock ---
+  document.querySelectorAll('.dock-item[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.nav;
+      if (target === 'dash') return;
+      const bridge = window.AndroidDash;
+      if (bridge) {
+        if (target === 'diagnostics' && bridge.openDiagnostics) { bridge.openDiagnostics(); return; }
+        if (target === 'drag' && bridge.openDrag) { bridge.openDrag(); return; }
+        if (target === 'trips' && bridge.openTripHistory) { bridge.openTripHistory(); return; }
+        if (target === 'settings' && bridge.openSettings) { bridge.openSettings(); return; }
+      }
+      const map = {
+        diagnostics: 'diagnostics.html',
+        drag: 'drag.html',
+        trips: 'trip_history.html',
+        settings: 'settings.html'
+      };
+      if (map[target]) window.location.href = map[target];
+    });
+  });
+
+  // --- Exhaust Web Audio Synth ---
+  let audioCtx = null, osc1 = null, osc2 = null, lpFilter = null, masterGain = null;
+  function initAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC();
+    osc1 = audioCtx.createOscillator();
+    osc2 = audioCtx.createOscillator();
+    lpFilter = audioCtx.createBiquadFilter();
+    masterGain = audioCtx.createGain();
+    osc1.type = 'sawtooth';
+    osc2.type = 'triangle';
+    lpFilter.type = 'lowpass';
+    lpFilter.frequency.value = 320;
+    masterGain.gain.value = 0;
+    osc1.connect(lpFilter);
+    osc2.connect(lpFilter);
+    lpFilter.connect(masterGain);
+    masterGain.connect(audioCtx.destination);
+    osc1.start();
+    osc2.start();
+  }
+  function updateExhaustAudio(rpm, tps) {
+    if (!audioCtx || !masterGain) return;
+    if (!state.audioEnabled || rpm < 400) {
+      masterGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+      return;
+    }
+    const baseHz = Math.max(24, (rpm / 60) * 0.52);
+    osc1.frequency.setTargetAtTime(baseHz, audioCtx.currentTime, 0.03);
+    osc2.frequency.setTargetAtTime(baseHz * 2.01, audioCtx.currentTime, 0.03);
+    lpFilter.frequency.setTargetAtTime(220 + (rpm / 11000) * 1600 + (tps * 6), audioCtx.currentTime, 0.04);
+    masterGain.gain.setTargetAtTime(0.055 + (tps / 100) * 0.06, audioCtx.currentTime, 0.05);
+  }
+  document.getElementById('btnAudio').addEventListener('click', () => {
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    state.audioEnabled = !state.audioEnabled;
+    const btn = document.getElementById('btnAudio');
+    btn.classList.toggle('active', state.audioEnabled);
+    btn.setAttribute('aria-pressed', state.audioEnabled ? 'true' : 'false');
+  });
+
+  // --- BLE Control Writer ---
+  async function writeControl(bytes) {
+    const arr = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    if (window.BLEManager && window.BLEManager.sendControlCommand) {
+      try { if (await window.BLEManager.sendControlCommand(arr)) return true; } catch (e) {}
+    }
+    if (state.webCtrlChar) {
+      try { await state.webCtrlChar.writeValue(arr); return true; } catch (e) {}
+    }
+    return false;
+  }
+
+  document.getElementById('btnBleConnect').addEventListener('click', async () => {
+    if (window.AndroidDash && window.AndroidDash.connectBle) {
+      setBlePill('SCANNING');
+      window.AndroidDash.connectBle();
+      return;
+    }
+    if (window.BLEManager && window.BLEManager.isAvailable()) {
+      try { await window.BLEManager.scanAndConnect(); } catch (e) { setBlePill('OFFLINE'); }
+      return;
+    }
+    if (navigator.bluetooth) {
+      try {
+        setBlePill('SCANNING');
+        const dev = await navigator.bluetooth.requestDevice({
+          filters: [{ services: [BLE_SERVICE_UUID] }, { namePrefix: 'Honda' }, { namePrefix: 'HONDA' }, { namePrefix: 'AirBlade' }],
+          optionalServices: [BLE_SERVICE_UUID]
+        });
+        dev.addEventListener('gattserverdisconnected', () => { state.bleConnected = false; state.ecuConnected = false; setBlePill('OFFLINE'); });
+        const srv = await dev.gatt.connect();
+        const svc = await srv.getPrimaryService(BLE_SERVICE_UUID);
+        const tele = await svc.getCharacteristic(BLE_CHAR_TELE);
+        try { state.webCtrlChar = await svc.getCharacteristic(BLE_CHAR_CTRL); } catch (e) {}
+        await tele.startNotifications();
+        tele.addEventListener('characteristicvaluechanged', (ev) => parseBlePacket(ev.target.value));
+        state.bleConnected = true;
+        setBlePill('ONLINE');
+      } catch (e) {
+        setBlePill('OFFLINE');
+      }
+    }
+  });
+
+  // --- Quick ESP32 Controls ---
+  document.getElementById('btnC4').addEventListener('click', () => {
+    if (window.AndroidDash && window.AndroidDash.triggerC4) window.AndroidDash.triggerC4();
+    else writeControl([0x43]);
+  });
+
+  document.getElementById('btnStealth').addEventListener('click', () => {
+    state.stealthMode = !state.stealthMode;
+    updateControlButtons();
+    if (window.AndroidDash && window.AndroidDash.setStealthMode) {
+      window.AndroidDash.setStealthMode(state.stealthMode);
+    } else {
+      writeControl([0x4D, state.stealthMode ? 1 : 0]);
+    }
+  });
+
+  document.getElementById('btnDsp').addEventListener('click', () => {
+    state.dspProfile = (state.dspProfile + 1) % 4;
+    updateControlButtons();
+    if (window.AndroidDash && window.AndroidDash.setDspProfile) {
+      window.AndroidDash.setDspProfile(state.dspProfile);
+    } else {
+      writeControl([0x46, state.dspProfile]);
+    }
+  });
+
+  function setDemoActive(on) {
+    state.demoMode = !!on;
+    if (on) {
+      state.demoStartTs = performance.now();
+      state.hasReading = true;
+    } else if (!state.bleConnected) {
+      state.hasReading = false;
+      state.rpm = null; state.speed = null; state.ect = null; state.tps = null;
+      state.volt = null; state.mapKpa = null; state.baroKpa = null;
+      state.o2 = null; state.stft = null; state.ltft = null;
+      state.engineLoad = null; state.ignitionTiming = null; state.injectorTi = null;
+    }
+    updateControlButtons();
+    setBlePill(state.bleConnected ? 'ONLINE' : (state.demoMode ? 'DEMO' : 'OFFLINE'));
+  }
+
+  document.getElementById('btnDemo').addEventListener('click', () => {
+    const next = !state.demoMode;
+    setDemoActive(next);
+    if (window.AndroidDash && window.AndroidDash.setDemoMode) {
+      window.AndroidDash.setDemoMode(next);
+    }
+  });
+
+  const pad = document.getElementById('btnTestThrottle');
+  const startRev = (e) => { e.preventDefault(); state.demoHeld = true; pad.classList.add('pressed'); };
+  const stopRev = () => { state.demoHeld = false; pad.classList.remove('pressed'); };
+  pad.addEventListener('mousedown', startRev);
+  pad.addEventListener('mouseup', stopRev);
+  pad.addEventListener('mouseleave', stopRev);
+  pad.addEventListener('touchstart', startRev, { passive: false });
+  pad.addEventListener('touchend', stopRev);
+  pad.addEventListener('touchcancel', stopRev);
+
+  // --- Trip Recorder ---
+  let webTripTimer = null;
+  document.getElementById('btnTripToggle').addEventListener('click', () => {
+    if (window.AndroidDash && window.AndroidDash.toggleTrip) {
+      window.AndroidDash.toggleTrip();
+      return;
+    }
+    if (window.TripTracker) {
+      if (window.TripTracker.isRecording()) {
+        const id = window.TripTracker.stop();
+        state.isTripRecording = false;
+        updateTripBtn();
+        if (id) window.location.href = `trip_result.html?id=${id}`;
+      } else {
+        window.TripTracker.start();
+        state.isTripRecording = true;
+        updateTripBtn();
+        clearInterval(webTripTimer);
+        webTripTimer = setInterval(() => {
+          const st = window.TripTracker.getCurrentStats();
+          if (st) {
+            state.tripKm = st.totalDistance;
+            state.liveTripElapsedMs = st.duration;
+            state.tripMaxSpeed = Math.max(st.maxSpeedECU, st.maxSpeedGPS);
+          }
+        }, 500);
+      }
+    }
+  });
+
+  function updateTripBtn() {
+    const b = document.getElementById('btnTripToggle');
+    b.classList.toggle('recording', state.isTripRecording);
+    b.textContent = state.isTripRecording ? 'Dừng & Lưu Trip' : 'Ghi hành trình';
+  }
+
+  function updateControlButtons() {
+    const bStealth = document.getElementById('btnStealth');
+    bStealth.classList.toggle('active', state.stealthMode);
+    bStealth.setAttribute('aria-pressed', state.stealthMode ? 'true' : 'false');
+    document.getElementById('subStealth').textContent = state.stealthMode ? 'Đang bật' : 'Tắt';
+
+    document.getElementById('subDsp').textContent = DSP_NAMES[state.dspProfile] || 'Xuyên cốp';
+
+    const bDemo = document.getElementById('btnDemo');
+    bDemo.classList.toggle('active', state.demoMode);
+    bDemo.setAttribute('aria-pressed', state.demoMode ? 'true' : 'false');
+    document.getElementById('subDemo').textContent = state.demoMode ? 'Đang bật' : 'Tắt';
+    pad.classList.toggle('visible', state.demoMode);
+  }
+
+  function setBlePill(mode) {
+    state.bleState = mode;
+    const btn = document.getElementById('btnBleConnect');
+    const txt = document.getElementById('bleStatusTxt');
+    const fwStr = state.fwVersion ? ` · v${(state.fwVersion / 10).toFixed(1)}` : '';
+    if (state.bleConnected) {
+      const proto = state.honda72Mode ? 'H72' : 'KWP';
+      btn.className = 'ble-btn ' + (state.ecuConnected ? 'ok' : 'warn');
+      txt.textContent = (state.ecuConnected ? `ONLINE · ${proto}` : 'BLE WAIT') + fwStr;
+    } else if (state.demoMode) {
+      btn.className = 'ble-btn info';
+      txt.textContent = 'DEMO MODE';
+    } else if (mode === 'SCANNING' || mode === 'CONNECTING') {
+      btn.className = 'ble-btn warn';
+      txt.textContent = mode === 'SCANNING' ? 'ĐANG QUÉT...' : 'ĐANG NỐI...';
+    } else {
+      btn.className = 'ble-btn';
+      txt.textContent = 'OFFLINE';
+    }
+    const fwTag = document.getElementById('fwTag');
+    fwTag.textContent = state.fwVersion ? `eSP+ · FW v${(state.fwVersion / 10).toFixed(1)}` : 'eSP+ · ESP32 v3';
+  }
+
+  // --- Parse BLE Binary Packet (12B / 20B / 21B / 32B) ---
+  function parseBlePacket(dv) {
+    if (!dv || dv.byteLength < 12) return;
+    let v32 = false, v20 = false;
+    if (dv.byteLength >= 32) {
+      let c = 0; for (let i = 0; i < 31; i++) c ^= dv.getUint8(i);
+      v32 = (c === dv.getUint8(31));
+    }
+    if (dv.byteLength >= 20) {
+      let c = 0; for (let i = 0; i < 19; i++) c ^= dv.getUint8(i);
+      v20 = (c === dv.getUint8(19));
+    }
+    let c12 = 0; for (let i = 0; i < 11; i++) c12 ^= dv.getUint8(i);
+    if (!v32 && !v20 && c12 !== dv.getUint8(11)) return;
+
+    state.bleConnected = true;
+    state.hasReading = true;
+    state.rpm = dv.getUint16(0, false);
+    state.speed = dv.getUint8(2);
+    state.ect = dv.getInt8(3);
+    state.tps = dv.getUint8(4);
+    state.volt = dv.getUint16(5, false) / 100.0;
+    state.iat = dv.getInt8(7);
+    state.o2 = dv.getUint16(8, false) / 100.0;
+    const flags = dv.getUint8(10);
+    state.ecuConnected = Boolean(flags & 0x01);
+    state.dtcPresent = Boolean(flags & 0x02);
+
+    if (dv.byteLength >= 20 && (v20 || v32)) {
+      state.ignitionTiming = dv.getInt8(12);
+      state.injectorTi = dv.getUint16(13, false);
+      const sw = dv.getUint8(15);
+      state.sideStandDown = Boolean(sw & 0x01);
+      state.brakePressed = Boolean(sw & 0x02);
+      state.idlingStopActive = Boolean(sw & 0x10);
+      state.engineLoad = dv.getUint8(18);
+      if (dv.byteLength >= 21 && dv.getUint8(20) > 0) state.fwVersion = dv.getUint8(20);
+    }
+    if (dv.byteLength >= 32 && v32) {
+      state.mapKpa = dv.getUint8(21);
+      state.stft = dv.getInt8(22);
+      state.ltft = dv.getInt8(23);
+      state.baroKpa = dv.getUint8(24);
+      const hf = dv.getUint8(26);
+      state.stealthMode = Boolean(hf & 0x01);
+      state.lowBatt = Boolean(hf & 0x02);
+      state.chargeFault = Boolean(hf & 0x04);
+      state.coldEngine = Boolean(hf & 0x08);
+      state.warmReady = Boolean(hf & 0x10);
+      state.overheat = Boolean(hf & 0x20);
+      state.honda72Mode = Boolean(hf & 0x40);
+      state.tripMaxSpeed = dv.getUint8(29);
+    } else if (typeof state.tps === 'number') {
+      state.mapKpa = Math.round(28 + (state.tps / 100) * 55);
+    }
+    setBlePill('ONLINE');
+    updateControlButtons();
+  }
+
+  // Web BLE events from js/ble_manager.js
+  window.addEventListener('ble_telemetry', (e) => {
+    const d = e.detail;
+    if (!d) return;
+    if (d.rawDataView) parseBlePacket(d.rawDataView);
+  });
+  window.addEventListener('ble_status', (e) => {
+    const st = e.detail && e.detail.status;
+    if (st === 'connected') { state.bleConnected = true; setBlePill('ONLINE'); }
+    else if (st === 'scanning') { state.bleConnected = false; setBlePill('SCANNING'); }
+    else if (st === 'connecting') { state.bleConnected = false; setBlePill('CONNECTING'); }
+    else if (st === 'disconnected') { state.bleConnected = false; state.ecuConnected = false; setBlePill('OFFLINE'); }
+  });
+  window.addEventListener('ecu_dtc', (e) => {
+    const codes = (e.detail && e.detail.codes) || [];
+    state.dtcPresent = codes.length > 0;
+    state.dtcCount = codes.length;
+  });
+
+  // --- Native Bridge Entry Point (Android Kotlin & iOS Swift) ---
+  window.updateFromNative = function (p) {
+    if (!p) return;
+    state.bleConnected = Boolean(p.bleConnected);
+    state.ecuConnected = Boolean(p.ecuConnected);
+    state.hasReading = Boolean(p.hasReading || p.bleConnected);
+    if (typeof p.demoMode === 'boolean' && !p.bleConnected) {
+      state.demoMode = p.demoMode;
+    } else if (p.bleConnected) {
+      state.demoMode = false;
+    }
+    if (typeof p.unitSpeed === 'string') { state.unitSpeed = p.unitSpeed; localStorage.setItem('unit_speed', p.unitSpeed); }
+    if (typeof p.unitTemp === 'string') { state.unitTemp = p.unitTemp; localStorage.setItem('unit_temp', p.unitTemp); }
+    if (typeof p.fwVersion === 'number' && p.fwVersion > 0) state.fwVersion = p.fwVersion;
+    if (typeof p.stealthMode === 'boolean') state.stealthMode = p.stealthMode;
+    if (typeof p.dspProfile === 'number') state.dspProfile = p.dspProfile;
+
+    const live = state.bleConnected || state.hasReading;
+    if (live) {
+      state.rpm = typeof p.rpm === 'number' ? p.rpm : null;
+      state.speed = typeof p.speed === 'number' ? p.speed : null;
+      state.ect = typeof p.ect === 'number' ? p.ect : null;
+      state.iat = typeof p.iat === 'number' ? p.iat : null;
+      state.tps = typeof p.tps === 'number' ? p.tps : null;
+      state.mapKpa = typeof p.mapKpa === 'number' ? p.mapKpa : (typeof state.tps === 'number' ? Math.round(28 + (state.tps / 100) * 55) : null);
+      state.baroKpa = typeof p.baroKpa === 'number' ? p.baroKpa : 101;
+      state.volt = typeof p.volt === 'number' ? p.volt : null;
+      state.o2 = typeof p.o2 === 'number' ? p.o2 : null;
+      state.stft = typeof p.stft === 'number' ? p.stft : null;
+      state.ltft = typeof p.ltft === 'number' ? p.ltft : null;
+      state.engineLoad = typeof p.engineLoad === 'number' ? p.engineLoad : null;
+      state.ignitionTiming = typeof p.ignitionTiming === 'number' ? p.ignitionTiming : null;
+      state.injectorTi = typeof p.injectorTi === 'number' ? p.injectorTi : null;
+    } else if (!state.demoMode) {
+      state.rpm = null; state.speed = null; state.ect = null; state.tps = null;
+      state.volt = null; state.mapKpa = null; state.baroKpa = null;
+      state.o2 = null; state.stft = null; state.ltft = null;
+      state.engineLoad = null; state.ignitionTiming = null; state.injectorTi = null;
+    }
+
+    state.sideStandDown = Boolean(p.sideStandDown);
+    state.brakePressed = Boolean(p.brakePressed);
+    state.idlingStopActive = Boolean(p.idlingStopActive);
+    state.dtcPresent = Boolean(p.dtcPresent);
+    state.dtcCount = typeof p.dtcCount === 'number' ? p.dtcCount : 0;
+    state.lowBatt = Boolean(p.lowBatt);
+    state.chargeFault = Boolean(p.chargeFault);
+    state.coldEngine = Boolean(p.coldEngine);
+    state.warmReady = Boolean(p.warmReady);
+    state.overheat = Boolean(p.overheat);
+    state.honda72Mode = Boolean(p.honda72Mode);
+
+    state.isTripRecording = Boolean(p.isTripRecording);
+    if (typeof p.tripKm === 'number') state.tripKm = p.tripKm;
+    if (typeof p.liveTripElapsedMs === 'number') state.liveTripElapsedMs = p.liveTripElapsedMs;
+    if (typeof p.liveTripMaxSpeed === 'number') state.tripMaxSpeed = p.liveTripMaxSpeed;
+    if (typeof p.tripMaxSpeed === 'number' && p.tripMaxSpeed > state.tripMaxSpeed) state.tripMaxSpeed = p.tripMaxSpeed;
+
+    updateTripBtn();
+    updateControlButtons();
+    setBlePill(p.bleState || (state.bleConnected ? 'ONLINE' : (state.demoMode ? 'DEMO' : 'OFFLINE')));
+  };
+
+  // --- Main 60fps Render Loop ---
+  const elSpeed = document.getElementById('valSpeed');
+  const elUnit = document.getElementById('lblSpeedUnit');
+  const elRpm = document.getElementById('valRpm');
+  const elChip = document.getElementById('stateChip');
+  const elTachFill = document.getElementById('tachFill');
+  const elNeedle = document.getElementById('tachNeedleGroup');
+  const elShiftFlash = document.getElementById('shiftFlashOverlay');
+  const elAlertStrip = document.getElementById('alertStrip');
+
+  function stepDemo(now) {
+    if (!state.demoMode || state.bleConnected) return;
+    if (state.demoHeld) {
+      state.tps = Math.min(100, (state.tps || 15) + 6);
+      state.rpm = Math.min(10400, (state.rpm || 1550) + 210);
+      state.speed = Math.min(118, Math.max(0, ((state.rpm - 2800) / 7600) * 116));
+    } else {
+      const t = (now - state.demoStartTs) / 1000;
+      const wave = 0.5 + 0.5 * Math.sin(t * 1.15);
+      const tRpm = 1550 + wave * 6800;
+      state.rpm = (state.rpm ?? 1550) * 0.9 + tRpm * 0.1;
+      state.tps = Math.round(8 + wave * 76);
+      state.speed = Math.max(0, Math.round(((state.rpm - 2600) / 7800) * 105));
+    }
+    state.ect = 86;
+    state.iat = 34;
+    state.volt = 14.1;
+    state.mapKpa = Math.round(29 + (state.tps / 100) * 62);
+    state.baroKpa = 101;
+    state.o2 = 0.45 + 0.35 * Math.sin(now / 260);
+    state.stft = Math.round(Math.sin(now / 500) * 3);
+    state.ltft = 1;
+    state.engineLoad = Math.round(18 + (state.tps / 100) * 72);
+    state.ignitionTiming = Math.round(12 + (state.tps / 100) * 20);
+    state.injectorTi = Math.round(1850 + (state.tps / 100) * 2900);
+    state.ecuConnected = true;
+    state.warmReady = true;
+    if (state.speed > state.tripMaxSpeed) state.tripMaxSpeed = state.speed;
+  }
+
+  function formatMmSs(ms) {
+    const s = Math.floor(Math.max(0, ms) / 1000);
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    return String(m).padStart(2, '0') + ':' + String(rem).padStart(2, '0');
+  }
+
+  function renderFrame(now) {
+    stepDemo(now);
+    const hasLive = state.bleConnected || state.hasReading || state.demoMode;
+    const rawRpm = (hasLive && typeof state.rpm === 'number') ? state.rpm : 0;
+    const rawSpd = (hasLive && typeof state.speed === 'number') ? state.speed : 0;
+
+    state.dispRpm += (rawRpm - state.dispRpm) * 0.25;
+    state.dispSpeed += (rawSpd - state.dispSpeed) * 0.25;
+    const smoothRpm = Math.max(0, Math.min(MAX_RPM, state.dispRpm));
+
+    // Arc & needle
+    const rpmFrac = Math.min(1, smoothRpm / MAX_RPM);
+    const sweepEnd = START_DEG + Math.max(0.5, rpmFrac * SWEEP_DEG);
+    elTachFill.setAttribute('d', arcPath(START_DEG, sweepEnd, R));
+    elTachFill.setAttribute('stroke', smoothRpm >= 9000 ? 'var(--crimson)' : (smoothRpm >= 7000 ? 'var(--warn)' : 'var(--accent)'));
+    const needleDeg = (START_DEG + 90) + rpmFrac * SWEEP_DEG;
+    elNeedle.setAttribute('transform', `rotate(${needleDeg.toFixed(1)} ${CX} ${CY})`);
+
+    // 16-LED shift bar
+    const litLeds = hasLive ? Math.round(rpmFrac * 16) : 0;
+    for (let i = 0; i < 16; i++) {
+      let cls = 'led-seg';
+      if (i < litLeds) {
+        cls += i >= 12 ? ' on-red' : (i >= 9 ? ' on-warn' : (i >= 5 ? ' on-accent' : ' on-ok'));
+      }
+      if (ledSegs[i].className !== cls) ledSegs[i].className = cls;
+    }
+
+    // Shift-light border pulse >= 9500 RPM
+    elShiftFlash.classList.toggle('active', hasLive && rawRpm >= 9500 && Math.floor(now / 120) % 2 === 0);
+
+    // Primary readouts
+    const isMph = state.unitSpeed === 'mph';
+    elUnit.textContent = isMph ? 'mph' : 'km/h';
+    if (hasLive && typeof state.speed === 'number') {
+      const shownSpd = isMph ? Math.round(state.dispSpeed * 0.621371) : Math.round(state.dispSpeed);
+      elSpeed.textContent = String(shownSpd);
+      if (shownSpd > state.peakSpeed) state.peakSpeed = shownSpd;
+    } else {
+      elSpeed.textContent = '--';
+    }
+    elRpm.textContent = hasLive ? `${Math.round(rawRpm).toLocaleString('en-US')} RPM` : '-- RPM';
+
+    // Riding state chip
+    let chipTxt = 'Chờ kết nối';
+    let chipCls = 'state-chip';
+    if (hasLive) {
+      if (state.dtcPresent) { chipTxt = `Lỗi DTC (${state.dtcCount || 1})`; chipCls += ' err'; }
+      else if (state.sideStandDown) { chipTxt = 'Chân chống đang hạ'; chipCls += ' warn'; }
+      else if (state.overheat) { chipTxt = 'Quá nhiệt ECT'; chipCls += ' err'; }
+      else if (state.idlingStopActive) { chipTxt = 'Idling Stop'; chipCls += ' info'; }
+      else if (state.coldEngine) { chipTxt = 'Đang làm nóng máy'; chipCls += ' warn'; }
+      else if (state.demoMode) { chipTxt = 'Mô phỏng Demo'; chipCls += ' info'; }
+      else { chipTxt = 'Động cơ sẵn sàng'; chipCls += ' ok'; }
+    }
+    if (elChip.className !== chipCls) elChip.className = chipCls;
+    if (elChip.textContent !== chipTxt) elChip.textContent = chipTxt;
+
+    // Side bars
+    const tpsPct = (hasLive && typeof state.tps === 'number') ? Math.max(0, Math.min(100, Math.round(state.tps))) : 0;
+    const loadPct = (hasLive && typeof state.engineLoad === 'number') ? Math.max(0, Math.min(100, Math.round(state.engineLoad))) : 0;
+    document.getElementById('tpsBarFill').style.height = `${tpsPct}%`;
+    document.getElementById('tpsSideVal').textContent = (hasLive && typeof state.tps === 'number') ? `${tpsPct}` : '--';
+    document.getElementById('loadBarFill').style.height = `${loadPct}%`;
+    document.getElementById('loadSideVal').textContent = (hasLive && typeof state.engineLoad === 'number') ? `${loadPct}` : '--';
+
+    // 6-cell precision telemetry
+    const tempF = state.unitTemp === 'f';
+    if (hasLive && typeof state.ect === 'number') {
+      const vEct = tempF ? Math.round(state.ect * 1.8 + 32) : Math.round(state.ect);
+      document.getElementById('valEct').textContent = `${vEct}°${tempF ? 'F' : 'C'}`;
+      document.getElementById('cellEct').className = 'tele-cell' + (state.overheat || state.ect >= 105 ? ' err' : (state.coldEngine ? ' warn' : ''));
+    } else {
+      document.getElementById('valEct').textContent = '--';
+      document.getElementById('cellEct').className = 'tele-cell';
+    }
+    document.getElementById('subIat').textContent = (hasLive && typeof state.iat === 'number')
+      ? `IAT: ${tempF ? Math.round(state.iat * 1.8 + 32) : Math.round(state.iat)}°`
+      : 'IAT: --';
+
+    if (hasLive && typeof state.volt === 'number') {
+      document.getElementById('valVolt').textContent = `${state.volt.toFixed(1)} V`;
+      document.getElementById('cellVolt').className = 'tele-cell' + (state.chargeFault ? ' err' : (state.lowBatt || state.volt < 11.8 ? ' warn' : ''));
+    } else {
+      document.getElementById('valVolt').textContent = '--';
+      document.getElementById('cellVolt').className = 'tele-cell';
+    }
+    document.getElementById('subStand').textContent = hasLive ? (state.sideStandDown ? 'Chống: Hạ' : 'Chống: Gạt') : 'Chống: --';
+
+    document.getElementById('valTps').textContent = (hasLive && typeof state.tps === 'number') ? `${tpsPct}%` : '--';
+    document.getElementById('subLoad').textContent = (hasLive && typeof state.engineLoad === 'number') ? `Tải: ${loadPct}%` : 'Tải: --';
+
+    document.getElementById('valMap').textContent = (hasLive && typeof state.mapKpa === 'number') ? `${Math.round(state.mapKpa)} kPa` : '--';
+    document.getElementById('subBaro').textContent = (hasLive && typeof state.baroKpa === 'number') ? `Baro: ${Math.round(state.baroKpa)} kPa` : 'Baro: --';
+
+    document.getElementById('valStft').textContent = (hasLive && typeof state.stft === 'number')
+      ? `${state.stft >= 0 ? '+' : ''}${state.stft}%`
+      : ((hasLive && typeof state.o2 === 'number') ? `${state.o2.toFixed(2)}V` : '--');
+    document.getElementById('subO2').textContent = (hasLive && typeof state.o2 === 'number') ? `O2: ${state.o2.toFixed(2)}V` : 'O2: --';
+
+    if (hasLive && typeof state.injectorTi === 'number' && state.injectorTi > 0) {
+      const tiMs = state.injectorTi > 50 ? state.injectorTi / 1000 : state.injectorTi;
+      document.getElementById('valTi').textContent = `${tiMs.toFixed(2)} ms`;
+    } else {
+      document.getElementById('valTi').textContent = '--';
+    }
+    document.getElementById('subIgn').textContent = (hasLive && typeof state.ignitionTiming === 'number')
+      ? `Ign: ${Math.round(state.ignitionTiming)}°`
+      : 'Ign: --';
+
+    // Trip bar
+    document.getElementById('tripDistVal').textContent = `${Number(state.tripKm || 0).toFixed(2)} km`;
+    document.getElementById('tripTimeVal').textContent = formatMmSs(state.liveTripElapsedMs);
+    const maxShown = isMph ? Math.round((state.tripMaxSpeed || state.peakSpeed) * 0.621371) : Math.round(state.tripMaxSpeed || state.peakSpeed);
+    document.getElementById('tripMaxVal').textContent = maxShown > 0 ? `${maxShown} ${isMph ? 'mph' : 'km/h'}` : '--';
+
+    // Dynamic Safety Alerts
+    const chips = [];
+    if (hasLive && state.dtcPresent) chips.push(`<span class="alert-chip">DTC MIL (${state.dtcCount || 1} lỗi)</span>`);
+    if (hasLive && state.overheat) chips.push('<span class="alert-chip">Quá nhiệt nước mát</span>');
+    if (hasLive && state.chargeFault) chips.push('<span class="alert-chip">Lỗi hệ thống sạc</span>');
+    if (hasLive && state.lowBatt) chips.push('<span class="alert-chip warn">Ắc quy yếu</span>');
+    if (hasLive && state.sideStandDown) chips.push('<span class="alert-chip warn">Chân chống đang hạ</span>');
+    if (state.stealthMode) chips.push('<span class="alert-chip info">Stealth Mode: Đang im lặng</span>');
+    const chipsHtml = chips.join('');
+    if (elAlertStrip.innerHTML !== chipsHtml) {
+      elAlertStrip.innerHTML = chipsHtml;
+      elAlertStrip.classList.toggle('visible', chips.length > 0);
+    }
+
+    updateExhaustAudio(rawRpm, tpsPct);
+    requestAnimationFrame(renderFrame);
+  }
+
+  if (localStorage.getItem('demo_mode') === 'true' && !window.AndroidDash) {
+    setDemoActive(true);
+  }
+  updateControlButtons();
+  setBlePill('OFFLINE');
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>

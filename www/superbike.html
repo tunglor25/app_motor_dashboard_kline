@@ -1,0 +1,931 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Honda AirBlade 125 - Superbike TFT Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700;800;900&family=Rajdhani:wght@600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg-black: #06080d;
+    --cyan: #00f0ff;
+    --cyan-dim: rgba(0, 240, 255, 0.2);
+    --cyan-glow: rgba(0, 240, 255, 0.6);
+    --red: #ff2a4b;
+    --red-glow: rgba(255, 42, 75, 0.7);
+    --green: #00ff66;
+    --amber: #ffb800;
+    --card-bg: rgba(14, 18, 28, 0.85);
+    --card-border: rgba(0, 240, 255, 0.25);
+    --text-muted: #62728b;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    background: #000;
+    color: #fff;
+    font-family: 'Rajdhani', sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* FULL BLEED SCREEN CONTAINER (16:9 / 18:9 ADAPTIVE) */
+  #tft-screen {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: 
+      radial-gradient(circle at 50% 35%, #0e172a 0%, #04070e 75%, #000 100%),
+      repeating-linear-gradient(45deg, rgba(255, 255, 255, 0.015) 0, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 6px),
+      repeating-linear-gradient(-45deg, rgba(255, 255, 255, 0.015) 0, rgba(255, 255, 255, 0.015) 1px, transparent 1px, transparent 6px);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2vh 2.5vw 1.5vh;
+    box-shadow: inset 0 0 100px rgba(0, 0, 0, 0.95);
+  }
+
+  /* TOP BEZEL: INTEGRATED F1 SHIFT LIGHTS */
+  .top-shift-cluster {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    height: 28px;
+    z-index: 10;
+  }
+  .shift-seg {
+    width: 28px;
+    height: 10px;
+    background: rgba(255, 255, 255, 0.08);
+    transform: skewX(-25deg);
+    border-radius: 2px;
+    transition: background 0.06s, box-shadow 0.06s;
+  }
+  .shift-seg.r-slant {
+    transform: skewX(25deg);
+  }
+  .shift-seg.on-cyan { background: var(--cyan); box-shadow: 0 0 12px var(--cyan); }
+  .shift-seg.on-amber { background: var(--amber); box-shadow: 0 0 14px var(--amber); }
+  .shift-seg.on-red { background: var(--red); box-shadow: 0 0 16px var(--red); }
+  .shift-seg.strobe {
+    animation: shiftStrobe 0.08s infinite alternate;
+  }
+  @keyframes shiftStrobe {
+    0% { background: #fff; box-shadow: 0 0 25px #fff; }
+    100% { background: var(--red); box-shadow: 0 0 20px var(--red); }
+  }
+
+  /* MAIN SWEEPING TACHOMETER CANVAS (RIBBON BAR) */
+  .tacho-hero-wrap {
+    position: relative;
+    width: 100%;
+    height: 22vh;
+    min-height: 110px;
+    max-height: 170px;
+  }
+  canvas#tachoCanvas {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+  }
+
+  /* CENTER STAGE: GEAR + MASSIVE SPEED */
+  .mid-stage {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    flex: 1;
+    padding: 0 1vw;
+  }
+
+  /* LEFT SUB-PANEL: RIDING MODE & STATUS */
+  .left-subpanel {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    height: 100%;
+    width: 24%;
+    max-width: 280px;
+    z-index: 5;
+  }
+  .mode-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    text-shadow: 0 0 12px var(--cyan-glow);
+    padding: 4px 12px;
+    border-left: 4px solid var(--cyan);
+    background: linear-gradient(90deg, rgba(0, 240, 255, 0.12), transparent);
+  }
+  .sub-metrics {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-top: 6px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    color: #a0aec0;
+  }
+  .sub-metrics span b {
+    color: #fff;
+    margin-left: 4px;
+  }
+
+  /* WATER TEMP & BATTERY BLOCK */
+  .telemetry-card {
+    background: rgba(10, 15, 26, 0.75);
+    border: 1px solid rgba(0, 240, 255, 0.2);
+    border-radius: 6px;
+    padding: 8px 12px;
+    margin-top: auto;
+    clip-path: polygon(0 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%);
+  }
+  .telem-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 13px;
+    font-weight: 700;
+  }
+  .telem-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 16px;
+    font-weight: 900;
+    color: #fff;
+  }
+  .sparkline-canvas {
+    width: 100%;
+    height: 28px;
+    margin: 4px 0;
+  }
+
+  /* CENTER HERO: GEAR + SPEED */
+  .center-hero {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 3.5vw;
+    flex: 1;
+    z-index: 5;
+  }
+  .gear-box {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+  .gear-number {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(64px, 9vw, 110px);
+    font-weight: 900;
+    line-height: 0.85;
+    color: var(--cyan);
+    text-shadow: 0 0 25px var(--cyan-glow);
+    font-style: italic;
+  }
+  .gear-tag {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(11px, 1.2vw, 15px);
+    font-weight: 800;
+    letter-spacing: 4px;
+    color: #8da4be;
+    margin-top: 4px;
+  }
+
+  .speed-box {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+  }
+  .speed-digits {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(90px, 16vw, 180px);
+    font-weight: 900;
+    line-height: 0.82;
+    letter-spacing: -6px;
+    color: #ffffff;
+    text-shadow: 
+      0 0 40px rgba(0, 240, 255, 0.4),
+      0 0 80px rgba(0, 240, 255, 0.2);
+    font-style: italic;
+  }
+  .speed-unit {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(14px, 2vw, 24px);
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: var(--cyan);
+    text-shadow: 0 0 12px var(--cyan);
+  }
+
+  /* RIGHT SUB-PANEL: FUEL + SYSTEM STATUS */
+  .right-subpanel {
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 16px;
+    height: 100%;
+    width: 24%;
+    max-width: 280px;
+    z-index: 5;
+  }
+
+  /* VERTICAL FUEL GAUGE BAR */
+  .fuel-cluster {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+  }
+  .fuel-tag {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--cyan);
+  }
+  .fuel-track {
+    width: 20px;
+    height: 120px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    border-radius: 3px;
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 2px;
+    gap: 3px;
+  }
+  .fuel-block {
+    width: 100%;
+    flex: 1;
+    background: #1a2233;
+    border-radius: 1px;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .fuel-block.lit {
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+  }
+  .fuel-block.lit.warn {
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+  }
+  .fuel-icon {
+    font-size: 14px;
+    color: var(--cyan);
+    margin-top: 2px;
+  }
+
+  /* INDICATOR BADGES (N, ABS, DTC) */
+  .indicator-column {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .ind-badge {
+    width: 42px;
+    height: 28px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 900;
+    border-radius: 4px;
+    background: rgba(255, 255, 255, 0.05);
+    color: #445166;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    transition: all 0.15s;
+  }
+  .ind-badge.neutral.on {
+    background: rgba(0, 255, 102, 0.15);
+    color: var(--green);
+    border-color: var(--green);
+    box-shadow: 0 0 14px var(--green);
+  }
+  .ind-badge.abs.on {
+    background: rgba(255, 184, 0, 0.15);
+    color: var(--amber);
+    border-color: var(--amber);
+    box-shadow: 0 0 14px var(--amber);
+  }
+  .ind-badge.dtc.on {
+    background: rgba(255, 42, 75, 0.2);
+    color: var(--red);
+    border-color: var(--red);
+    box-shadow: 0 0 16px var(--red);
+  }
+
+  /* BOTTOM DATA STRIP: ODO, TRIP, AMBIENT TEMP */
+  .bottom-data-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding-top: 1vh;
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(12px, 1.4vw, 17px);
+    font-weight: 800;
+    color: #a0aec0;
+    z-index: 10;
+  }
+  .bottom-data-bar b {
+    color: #ffffff;
+    margin-left: 4px;
+    letter-spacing: 1px;
+  }
+  .trip-group {
+    display: flex;
+    gap: 3vw;
+  }
+
+  /* DISCREET BOTTOM ACTION DOCK (PILL BAR) */
+  .stealth-dock {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    gap: 8px;
+    background: rgba(8, 12, 22, 0.9);
+    padding: 4px 12px;
+    border-radius: 20px;
+    border: 1px solid rgba(0, 240, 255, 0.25);
+    backdrop-filter: blur(8px);
+    z-index: 30;
+    transition: opacity 0.2s, box-shadow 0.2s;
+  }
+  .stealth-dock:hover {
+    box-shadow: 0 0 15px rgba(0, 240, 255, 0.25);
+  }
+  .dock-btn {
+    background: rgba(14, 20, 32, 0.85);
+    border: 1px solid rgba(0, 240, 255, 0.4);
+    color: var(--cyan);
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .dock-btn:hover, .dock-btn.on {
+    background: var(--cyan);
+    color: #000;
+    box-shadow: 0 0 12px var(--cyan);
+  }
+</style>
+</head>
+<body>
+
+<div id="tft-screen">
+  <!-- 1. TOP SHIFT LIGHT ARRAY (8 SEGMENTS) -->
+  <div class="top-shift-cluster">
+    <div class="shift-seg" id="s0"></div>
+    <div class="shift-seg" id="s1"></div>
+    <div class="shift-seg" id="s2"></div>
+    <div class="shift-seg" id="s3"></div>
+    <div class="shift-seg r-slant" id="s4"></div>
+    <div class="shift-seg r-slant" id="s5"></div>
+    <div class="shift-seg r-slant" id="s6"></div>
+    <div class="shift-seg r-slant" id="s7"></div>
+  </div>
+
+  <!-- 2. SWEEPING TACHOMETER RIBBON (SVG / CANVAS FULL BLEED) -->
+  <div class="tacho-hero-wrap">
+    <canvas id="tachoCanvas"></canvas>
+  </div>
+
+  <!-- 3. CENTER STAGE: TELEMETRY + GEAR + SPEED + FUEL -->
+  <div class="mid-stage">
+    <!-- LEFT SUBPANEL -->
+    <div class="left-subpanel">
+      <div>
+        <div class="mode-pill" id="driveMode">SPORT</div>
+        <div class="sub-metrics">
+          <span>THROTTLE TPS: <b id="tpsVal">0%</b></span>
+          <span>INTAKE AIR IAT: <b id="iatVal">32°C</b></span>
+          <span>LAMBDA O2: <b id="o2Val">0.98 λ</b></span>
+        </div>
+      </div>
+
+      <div class="telemetry-card">
+        <div class="telem-row">
+          <span style="color: var(--cyan);">T-WATER (ECT):</span>
+          <span class="telem-val" id="ectVal">85°C</span>
+        </div>
+        <canvas class="sparkline-canvas" id="sparkCanvas"></canvas>
+        <div class="telem-row" style="margin-top: 4px;">
+          <span style="color: var(--amber);">BATTERY (VOLT):</span>
+          <span class="telem-val" id="voltVal">13.8V</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- CENTER HERO: GEAR & SPEED -->
+    <div class="center-hero">
+      <div class="gear-box">
+        <div class="gear-number" id="gearNum">N</div>
+        <div class="gear-tag" id="gearSub">GEAR</div>
+      </div>
+
+      <div class="speed-box">
+        <div class="speed-digits" id="speedNum">0</div>
+        <div class="speed-unit">km/h</div>
+      </div>
+    </div>
+
+    <!-- RIGHT SUBPANEL -->
+    <div class="right-subpanel">
+      <!-- VERTICAL FUEL TANK GAUGE -->
+      <div class="fuel-cluster">
+        <span class="fuel-tag">FUEL</span>
+        <div class="fuel-track" id="fuelBar">
+          <div class="fuel-block lit warn"></div>
+          <div class="fuel-block lit"></div>
+          <div class="fuel-block lit"></div>
+          <div class="fuel-block lit"></div>
+          <div class="fuel-block lit"></div>
+          <div class="fuel-block lit"></div>
+          <div class="fuel-block"></div>
+          <div class="fuel-block"></div>
+        </div>
+        <div class="fuel-icon">⛽</div>
+      </div>
+
+      <!-- STATUS BADGES -->
+      <div class="indicator-column">
+        <div class="ind-badge neutral on" id="indN">N</div>
+        <div class="ind-badge abs on" id="indABS">ABS</div>
+        <div class="ind-badge dtc" id="indDTC">DTC</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. BOTTOM HORIZONTAL STRIP: ODO, TRIP, AMBIENT -->
+  <div class="bottom-data-bar">
+    <div class="trip-group">
+      <span>ODO: <b id="odoVal">12,450 km</b></span>
+      <span>TRIP A: <b id="tripVal">315.8 km</b></span>
+    </div>
+    <div>
+      <span>AIR TEMP: <b id="tempVal">28°C</b></span>
+    </div>
+  </div>
+
+  <!-- 5. STEALTH FLOATING DOCK -->
+  <div class="stealth-dock">
+    <button class="dock-btn on" id="btnDemo">DEMO GA</button>
+    <button class="dock-btn" id="btnBLE">KẾT NỐI BLE</button>
+    <button class="dock-btn" id="btnSound">ÂM THANH [BẬT]</button>
+    <button class="dock-btn" id="btnSettings" onclick="location.href='settings.html'">CÀI ĐẶT</button>
+    <button class="dock-btn" id="btnFull">TOÀN MÀN HÌNH</button>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  //  1. SWEEPING TACHOMETER CANVAS (MOTOGP TFT RIBBON BAR)
+  // ============================================================
+  const canvas = document.getElementById('tachoCanvas');
+  const ctx = canvas.getContext('2d');
+  let cWidth, cHeight;
+
+  function resizeCanvas() {
+    cWidth = canvas.width = canvas.parentElement.clientWidth;
+    cHeight = canvas.height = canvas.parentElement.clientHeight;
+  }
+  window.addEventListener('resize', resizeCanvas);
+  resizeCanvas();
+
+  let curRPM = 1350, tgtRPM = 1350;
+  let curSpd = 0, tgtSpd = 0;
+  const MAX_RPM = 12000;
+  const REDLINE_RPM = 9500;
+
+  function drawTacho(rpm) {
+    ctx.clearRect(0, 0, cWidth, cHeight);
+
+    const padLeft = cWidth * 0.03;
+    const padRight = cWidth * 0.97;
+    const totalW = padRight - padLeft;
+    const barTop = cHeight * 0.35;
+    const barH = cHeight * 0.38;
+
+    // Sweeping geometry: starts at (padLeft, bottom) slanting up to (mid, barTop), then flat to padRight
+    // Draw segmented slanted trapezoids
+    const NUM_SEGS = 48;
+    const segW = totalW / NUM_SEGS;
+    const activeSegs = Math.floor((rpm / MAX_RPM) * NUM_SEGS);
+
+    for (let i = 0; i < NUM_SEGS; i++) {
+      const segRPM = (i / NUM_SEGS) * MAX_RPM;
+      const isRed = segRPM >= REDLINE_RPM;
+      const isLit = i < activeSegs;
+
+      // X coordinates
+      const x1 = padLeft + i * segW + 2;
+      const x2 = x1 + segW - 3;
+
+      // Trajectory height curve
+      const progress = i / NUM_SEGS;
+      const yOffset = progress < 0.45 
+        ? (cHeight * 0.4) * (1 - (progress / 0.45)) 
+        : 0;
+
+      const yTop = barTop + yOffset;
+      const yBot = yTop + barH;
+
+      ctx.beginPath();
+      // Slanted trapezoid
+      const slant = 14;
+      ctx.moveTo(x1 + slant, yTop);
+      ctx.lineTo(x2 + slant, yTop);
+      ctx.lineTo(x2, yBot);
+      ctx.lineTo(x1, yBot);
+      ctx.closePath();
+
+      if (isLit) {
+        if (isRed) {
+          ctx.fillStyle = '#ff2a4b';
+          ctx.shadowBlur = 12;
+          ctx.shadowColor = '#ff2a4b';
+        } else {
+          ctx.fillStyle = '#00f0ff';
+          ctx.shadowBlur = 10;
+          ctx.shadowColor = '#00f0ff';
+        }
+      } else {
+        ctx.fillStyle = isRed ? 'rgba(255, 42, 75, 0.15)' : 'rgba(0, 240, 255, 0.08)';
+        ctx.shadowBlur = 0;
+      }
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // Number Ticks underneath (0, 2, 4, 6, 8, 10, 12k)
+    ctx.font = '900 clamp(11px, 1.3vw, 16px) Orbitron';
+    ctx.textAlign = 'center';
+    for (let k = 0; k <= MAX_RPM; k += 2000) {
+      const ratio = k / MAX_RPM;
+      const x = padLeft + ratio * totalW;
+      const yOffset = ratio < 0.45 ? (cHeight * 0.4) * (1 - (ratio / 0.45)) : 0;
+      const y = barTop + barH + yOffset + 20;
+
+      ctx.fillStyle = k >= REDLINE_RPM ? '#ff2a4b' : '#8da4be';
+      ctx.fillText(k / 1000, x, y);
+    }
+
+    // Needle Sword with digital RPM text
+    if (rpm > 200) {
+      const needleRatio = Math.min(rpm / MAX_RPM, 1.0);
+      const needleX = padLeft + needleRatio * totalW;
+      const yOffset = needleRatio < 0.45 ? (cHeight * 0.4) * (1 - (needleRatio / 0.45)) : 0;
+      const nTop = barTop + yOffset - 12;
+      const nBot = nTop + barH + 24;
+
+      ctx.strokeStyle = needleRatio >= 0.8 ? '#fff' : '#00f0ff';
+      ctx.lineWidth = 4;
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = needleRatio >= 0.8 ? '#ff2a4b' : '#00f0ff';
+
+      ctx.beginPath();
+      ctx.moveTo(needleX + 14, nTop);
+      ctx.lineTo(needleX, nBot);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Needle Tip Glow Dot
+      ctx.fillStyle = '#fff';
+      ctx.beginPath();
+      ctx.arc(needleX + 14, nTop, 5, 0, Math.PI * 2);
+      ctx.fill();
+
+      // Digital RPM Readout
+      ctx.font = '900 clamp(13px, 1.5vw, 18px) Orbitron';
+      ctx.fillStyle = '#fff';
+      ctx.textAlign = 'center';
+      ctx.fillText(Math.round(rpm) + ' RPM', needleX, nTop - 8);
+    }
+  }
+
+  // ============================================================
+  //  2. SPARKLINE DYNAMIC WAVE GRAPH (COOLANT HISTORY)
+  // ============================================================
+  const sparkCanvas = document.getElementById('sparkCanvas');
+  const sCtx = sparkCanvas.getContext('2d');
+  const waveData = new Array(30).fill(85);
+
+  function drawSparkline() {
+    const sw = sparkCanvas.width = sparkCanvas.clientWidth;
+    const sh = sparkCanvas.height = sparkCanvas.clientHeight;
+    sCtx.clearRect(0, 0, sw, sh);
+
+    sCtx.beginPath();
+    const step = sw / (waveData.length - 1);
+    for (let i = 0; i < waveData.length; i++) {
+      const val = waveData[i];
+      const y = sh - ((val - 60) / 60) * sh;
+      if (i === 0) sCtx.moveTo(0, y);
+      else sCtx.lineTo(i * step, y);
+    }
+    sCtx.strokeStyle = '#00f0ff';
+    sCtx.lineWidth = 2;
+    sCtx.shadowBlur = 6;
+    sCtx.shadowColor = '#00f0ff';
+    sCtx.stroke();
+    sCtx.shadowBlur = 0;
+
+    // Gradient area
+    sCtx.lineTo(sw, sh);
+    sCtx.lineTo(0, sh);
+    sCtx.closePath();
+    const grad = sCtx.createLinearGradient(0, 0, 0, sh);
+    grad.addColorStop(0, 'rgba(0, 240, 255, 0.25)');
+    grad.addColorStop(1, 'transparent');
+    sCtx.fillStyle = grad;
+    sCtx.fill();
+  }
+
+  // ============================================================
+  //  3. SHIFT LIGHT CONTROLLER
+  // ============================================================
+  const sLeds = [
+    document.getElementById('s0'), document.getElementById('s1'),
+    document.getElementById('s2'), document.getElementById('s3'),
+    document.getElementById('s4'), document.getElementById('s5'),
+    document.getElementById('s6'), document.getElementById('s7')
+  ];
+
+  function updateShiftLights(rpm) {
+    const isRedline = rpm >= 9800;
+    const count = Math.min(Math.max(Math.floor((rpm - 5000) / 600), 0), 8);
+
+    for (let i = 0; i < 8; i++) {
+      const el = sLeds[i];
+      el.className = 'shift-seg' + (i >= 4 ? ' r-slant' : '');
+      if (i < count) {
+        if (isRedline) {
+          el.classList.add('strobe');
+        } else if (i >= 6) {
+          el.classList.add('on-red');
+        } else if (i >= 4) {
+          el.classList.add('on-amber');
+        } else {
+          el.classList.add('on-cyan');
+        }
+      }
+    }
+  }
+
+  // ============================================================
+  //  4. WEB AUDIO SYNTH ENGINE
+  // ============================================================
+  let audioCtx = null, osc = null, filter = null, gainNode = null;
+  let soundOn = true;
+
+  function initAudio() {
+    if (audioCtx) return;
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Audio();
+      osc = audioCtx.createOscillator();
+      osc.type = 'sawtooth';
+      filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = 0.04;
+      osc.connect(filter);
+      filter.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      osc.start();
+    } catch(e) {}
+  }
+
+  function updateAudioRPM(rpm) {
+    if (!audioCtx || !soundOn || !osc) return;
+    const freq = 45 + (rpm / 12000) * 280;
+    osc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.05);
+    filter.frequency.setTargetAtTime(300 + (rpm / 12000) * 1600, audioCtx.currentTime, 0.05);
+  }
+
+  const btnSound = document.getElementById('btnSound');
+  btnSound.addEventListener('click', () => {
+    initAudio();
+    soundOn = !soundOn;
+    btnSound.textContent = soundOn ? "ÂM THANH [BẬT]" : "ÂM THANH [TẮT]";
+    btnSound.classList.toggle('on', soundOn);
+    if (gainNode) gainNode.gain.setTargetAtTime(soundOn ? 0.04 : 0, audioCtx.currentTime, 0.05);
+  });
+
+  // ============================================================
+  //  5. MAIN ANIMATION LOOP
+  // ============================================================
+  const speedElem = document.getElementById('speedNum');
+
+  function mainLoop() {
+    curRPM += (tgtRPM - curRPM) * 0.16;
+    curSpd += (tgtSpd - curSpd) * 0.12;
+
+    drawTacho(curRPM);
+    updateShiftLights(curRPM);
+    updateAudioRPM(curRPM);
+
+    speedElem.textContent = Math.round(curSpd);
+
+    // Sparkline slight random jitter
+    if (Math.random() < 0.06) {
+      waveData.shift();
+      waveData.push(84 + (curRPM / 12000) * 8 + Math.random() * 2);
+      drawSparkline();
+    }
+
+    requestAnimationFrame(mainLoop);
+  }
+  mainLoop();
+  drawSparkline();
+
+  // ============================================================
+  //  6. DEMO MODE ENGINE (BEAST SIMULATOR)
+  // ============================================================
+  let isDemo = true;
+  let phase = 0;
+
+  function runDemo() {
+    if (!isDemo) return;
+    phase += 0.05;
+    const wave = Math.sin(phase);
+    if (wave > 0) {
+      tgtRPM = 1500 + Math.pow(wave, 1.4) * 9600;
+      tgtSpd = Math.pow(wave, 1.3) * 128;
+      const tps = Math.round(wave * 100);
+      document.getElementById('tpsVal').textContent = tps + '%';
+      document.getElementById('indN').classList.remove('on');
+
+      if (tgtSpd > 85) {
+        document.getElementById('gearNum').textContent = '5';
+      } else if (tgtSpd > 45) {
+        document.getElementById('gearNum').textContent = '4';
+      } else {
+        document.getElementById('gearNum').textContent = '2';
+      }
+    } else {
+      tgtRPM = 1350 + Math.random() * 80;
+      tgtSpd = 0;
+      document.getElementById('tpsVal').textContent = '0%';
+      document.getElementById('gearNum').textContent = 'N';
+      document.getElementById('indN').classList.add('on');
+    }
+    setTimeout(runDemo, 45);
+  }
+  runDemo();
+
+  document.getElementById('btnDemo').addEventListener('click', () => {
+    initAudio();
+    isDemo = !isDemo;
+    document.getElementById('btnDemo').classList.toggle('on', isDemo);
+    if (!isDemo) {
+      tgtRPM = 1350; tgtSpd = 0;
+      document.getElementById('gearNum').textContent = 'N';
+      document.getElementById('indN').classList.add('on');
+    }
+  });
+
+  // ============================================================
+  //  7. WEB BLUETOOTH & CAPACITOR ECU HOOKS
+  // ============================================================
+  const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+  const CHAR_UUID_TELEMETRY = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+  const btnBLE = document.getElementById('btnBLE');
+
+  btnBLE.addEventListener('click', async () => {
+    initAudio();
+    if (!navigator.bluetooth) {
+      alert("Mở trang web bằng Google Chrome trên PC hoặc Android để kết nối Bluetooth!");
+      return;
+    }
+    try {
+      btnBLE.textContent = "TÌM XE...";
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ name: 'Honda_AB2025_Dash' }],
+        optionalServices: [SERVICE_UUID]
+      });
+
+      btnBLE.textContent = "KẾT NỐI...";
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      const charTelem = await service.getCharacteristic(CHAR_UUID_TELEMETRY);
+
+      await charTelem.startNotifications();
+      isDemo = false;
+      document.getElementById('btnDemo').classList.remove('on');
+      btnBLE.classList.add('on');
+      btnBLE.textContent = "ĐÃ KẾT NỐI XE";
+
+      charTelem.addEventListener('characteristicvaluechanged', (e) => {
+        const view = e.target.value;
+        if (view.byteLength < 12) return;
+
+        tgtRPM = (view.getUint8(0) << 8) | view.getUint8(1);
+        tgtSpd = view.getUint8(2);
+        const ect = view.getInt8(3);
+        const tps = view.getUint8(4);
+        const volt = ((view.getUint8(5) << 8) | view.getUint8(6)) / 100.0;
+        const iat = view.getUint8(7);
+        const o2Raw = (view.getUint8(8) << 8) | view.getUint8(9);
+        const flags = view.getUint8(10);
+
+        document.getElementById('tpsVal').textContent = tps + '%';
+        document.getElementById('ectVal').textContent = ect + '°C';
+        document.getElementById('voltVal').textContent = volt.toFixed(1) + 'V';
+        document.getElementById('iatVal').textContent = iat + '°C';
+        document.getElementById('o2Val').textContent = (o2Raw / 1000.0).toFixed(2) + ' λ';
+
+        // Gear
+        if (tgtSpd > 60) {
+          document.getElementById('gearNum').textContent = '5';
+          document.getElementById('indN').classList.remove('on');
+        } else if (tgtSpd > 10) {
+          document.getElementById('gearNum').textContent = '3';
+          document.getElementById('indN').classList.remove('on');
+        } else {
+          document.getElementById('gearNum').textContent = 'N';
+          document.getElementById('indN').classList.add('on');
+        }
+
+        // DTC
+        const dtcPresent = (flags & 0x02) !== 0;
+        document.getElementById('indDTC').classList.toggle('on', dtcPresent);
+      });
+
+      device.addEventListener('gattserverdisconnected', () => {
+        btnBLE.classList.remove('on');
+        btnBLE.textContent = "MẤT KẾT NỐI";
+      });
+    } catch(e) {
+      console.error(e);
+      btnBLE.textContent = "LỖI KẾT NỐI";
+      setTimeout(() => btnBLE.textContent = "KẾT NỐI BLE", 2000);
+    }
+  });
+
+  // FULLSCREEN
+  document.getElementById('btnFull').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+</script>
+
+<!-- CAPACITOR & ECU DATA ENGINE HOOKS -->
+<script src="js/data_engine.js"></script>
+<script src="js/ble_manager.js"></script>
+<script>
+  window.addEventListener('ecu_data', (e) => {
+    const data = e.detail;
+    if (!data) return;
+    tgtRPM = data.rpm || 0;
+    tgtSpd = data.speed || 0;
+    if (data.tps !== undefined) document.getElementById('tpsVal').textContent = Math.round(data.tps) + '%';
+    if (data.ect !== undefined) document.getElementById('ectVal').textContent = Math.round(data.ect) + '°C';
+    if (data.battery !== undefined) document.getElementById('voltVal').textContent = Number(data.battery).toFixed(1) + 'V';
+    if (data.iat !== undefined) document.getElementById('iatVal').textContent = Math.round(data.iat) + '°C';
+    if (data.o2Voltage !== undefined) document.getElementById('o2Val').textContent = Number(data.o2Voltage).toFixed(2) + ' V';
+  });
+
+  if (window.Capacitor && window.BLEManager) {
+    btnBLE.addEventListener('click', () => {
+      BLEManager.connect();
+    });
+  }
+</script>
+</body>
+</html>

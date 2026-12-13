@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <title>Chi tiết hành trình · Air Blade 125</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  <link rel="stylesheet" href="css/app-theme.css">
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/app_shell.js"></script>
+  <script src="js/trip_tracker.js"></script>
+  <script src="js/ios_statusbar.js"></script>
+  <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+  <style>
+    .map-frame {
+      width: 100%;
+      height: 36vh;
+      min-height: 220px;
+      border-radius: var(--radius-md);
+      overflow: hidden;
+      border: 1px solid var(--border-hair);
+      margin-bottom: 12px;
+      position: relative;
+    }
+    #map { width: 100%; height: 100%; background-color: var(--bg-inset); }
+    :root:not([data-theme="light"]) .leaflet-layer {
+      filter: invert(100%) hue-rotate(180deg) brightness(95%) contrast(90%);
+    }
+    .trip-head-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 10px;
+      gap: 8px;
+    }
+    .trip-date { font-family: var(--font-mono); font-size: 12px; color: var(--text-secondary); }
+    .stat-sub { font-family: var(--font-mono); font-size: 11px; color: var(--text-secondary); }
+    .btn-row { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; margin-top: 14px; }
+    .share-loading {
+      position: fixed; inset: 0;
+      background-color: rgba(7, 9, 13, 0.85);
+      display: none; align-items: center; justify-content: center;
+      z-index: 99;
+      font-family: var(--font-display);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .share-loading.show { display: flex; }
+  </style>
+</head>
+<body>
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button type="button" class="icon-btn" onclick="AppShell.goBack()" aria-label="Quay lại">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="topbar-title-wrap">
+      <div class="topbar-title">Chi tiết hành trình</div>
+      <div class="topbar-sub" id="tripDate">--/--/----</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="Đổi giao diện Ngày hoặc Đêm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+      <span data-theme-label>Đêm</span>
+    </button>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <div class="map-frame"><div id="map"></div></div>
+
+  <div class="trip-head-row">
+    <h2 class="section-heading" style="margin:0;">Tổng kết thông số ECU &amp; GPS</h2>
+  </div>
+
+  <section class="metric-grid" aria-label="Thống kê chuyến đi">
+    <div class="metric-tile"><span class="metric-lbl">Quãng đường</span><span class="metric-val" id="valDist">0.0 km</span></div>
+    <div class="metric-tile"><span class="metric-lbl">Thời gian</span><span class="metric-val" id="valTime">00:00:00</span></div>
+    <div class="metric-tile">
+      <span class="metric-lbl">Tốc độ tối đa</span>
+      <div class="metric-val-row"><span class="metric-val" id="valMaxSpdECU">0</span><span class="metric-unit">km/h</span></div>
+      <span class="stat-sub">GPS: <span id="valMaxSpdGPS">0</span> km/h</span>
+    </div>
+    <div class="metric-tile">
+      <span class="metric-lbl">Tốc độ trung bình</span>
+      <div class="metric-val-row"><span class="metric-val" id="valAvgSpdECU">0</span><span class="metric-unit">km/h</span></div>
+      <span class="stat-sub">GPS: <span id="valAvgSpdGPS">0</span> km/h</span>
+    </div>
+    <div class="metric-tile">
+      <span class="metric-lbl">Vòng tua tối đa</span>
+      <span class="metric-val" id="valMaxRPM">0</span>
+      <span class="stat-sub">TB: <span id="valAvgRPM">0</span> RPM</span>
+    </div>
+    <div class="metric-tile">
+      <span class="metric-lbl">Nhiệt độ đỉnh ECT</span>
+      <span class="metric-val" id="valMaxECT">0 °C</span>
+    </div>
+  </section>
+
+  <div class="btn-row">
+    <button type="button" class="btn" onclick="AppShell.goBack()">Quay lại</button>
+    <button type="button" class="btn btn-primary" id="btnShare">Chia sẻ</button>
+    <button type="button" class="btn btn-ok" id="btnSave">Tải ảnh</button>
+  </div>
+</main>
+
+<div class="share-loading" id="shareLoading">Đang tạo ảnh kết quả...</div>
+
+<script>
+  AppShell.renderDock('trips');
+
+  function formatTime(ms) {
+    const totalSeconds = Math.floor(Math.max(0, ms) / 1000);
+    const h = Math.floor(totalSeconds / 3600);
+    const m = Math.floor((totalSeconds % 3600) / 60);
+    const s = totalSeconds % 60;
+    return [h, m, s].map((v) => String(v).padStart(2, '0')).join(':');
+  }
+
+  function formatDate(ts) {
+    const d = new Date(ts);
+    const p = (n) => String(n).padStart(2, '0');
+    return `${p(d.getDate())}/${p(d.getMonth() + 1)}/${d.getFullYear()} ${p(d.getHours())}:${p(d.getMinutes())}`;
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    const urlParams = new URLSearchParams(window.location.search);
+    const tripId = urlParams.get('id');
+    const trip = tripId ? TripTracker.getTripById(tripId) : null;
+
+    if (trip) {
+      document.getElementById('tripDate').textContent = formatDate(trip.startTime);
+      document.getElementById('valDist').textContent = Number(trip.totalDistance || 0).toFixed(2) + ' km';
+      document.getElementById('valTime').textContent = formatTime(trip.duration);
+      document.getElementById('valMaxSpdECU').textContent = Math.round(trip.maxSpeedECU || 0);
+      document.getElementById('valMaxSpdGPS').textContent = Math.round(trip.maxSpeedGPS || 0);
+      document.getElementById('valAvgSpdECU').textContent = Math.round(trip.avgSpeedECU || 0);
+      document.getElementById('valAvgSpdGPS').textContent = Math.round(trip.avgSpeedGPS || 0);
+      document.getElementById('valMaxRPM').textContent = Math.round(trip.maxRPM || 0);
+      document.getElementById('valAvgRPM').textContent = Math.round(trip.avgRPM || 0);
+      document.getElementById('valMaxECT').textContent = Math.round(trip.maxECT || 0) + ' °C';
+    }
+
+    const map = L.map('map', { zoomControl: false, attributionControl: false });
+    const stylePref = localStorage.getItem('map_style') || 'dark';
+    const tileUrl = stylePref === 'satellite'
+      ? 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}'
+      : 'https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png';
+    L.tileLayer(tileUrl, { maxZoom: 19 }).addTo(map);
+
+    if (trip && trip.routeCoords && trip.routeCoords.length > 0) {
+      const latlngs = trip.routeCoords.map((p) => [p.lat, p.lng]);
+      const polyline = L.polyline(latlngs, { color: '#38bdf8', weight: 4, opacity: 0.9 }).addTo(map);
+      map.fitBounds(polyline.getBounds(), { padding: [20, 20] });
+    } else {
+      map.setView([10.8, 106.65], 13);
+    }
+
+    const shareLoading = document.getElementById('shareLoading');
+    async function captureScreenshot() {
+      shareLoading.classList.add('show');
+      await new Promise((r) => setTimeout(r, 400));
+      try {
+        const canvas = await html2canvas(document.body, {
+          backgroundColor: AppShell.getTheme() === 'light' ? '#eef2f7' : '#07090d',
+          scale: 2,
+          useCORS: true,
+          allowTaint: true,
+          logging: false,
+          onclone: (doc) => {
+            doc.querySelectorAll('.btn-row, #appBottomDock').forEach((el) => { el.style.display = 'none'; });
+          }
+        });
+        shareLoading.classList.remove('show');
+        return canvas;
+      } catch (e) {
+        shareLoading.classList.remove('show');
+        return null;
+      }
+    }
+
+    function downloadBlob(blob) {
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `moto_trip_${Date.now()}.png`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById('btnShare').addEventListener('click', async () => {
+      const canvas = await captureScreenshot();
+      if (!canvas) return;
+      canvas.toBlob(async (blob) => {
+        if (!blob) return;
+        const file = new File([blob], `moto_trip_${Date.now()}.png`, { type: 'image/png' });
+        if (navigator.share && navigator.canShare && navigator.canShare({ files: [file] })) {
+          try {
+            await navigator.share({ title: 'Air Blade 125 · Hành trình', files: [file] });
+          } catch (e) { if (e.name !== 'AbortError') downloadBlob(blob); }
+        } else {
+          downloadBlob(blob);
+        }
+      }, 'image/png');
+    });
+
+    document.getElementById('btnSave').addEventListener('click', async () => {
+      const canvas = await captureScreenshot();
+      if (!canvas) return;
+      canvas.toBlob((blob) => { if (blob) downloadBlob(blob); }, 'image/png');
+    });
+  });
+</script>
+</body>
+</html>

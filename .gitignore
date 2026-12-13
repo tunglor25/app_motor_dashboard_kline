@@ -1,0 +1,36 @@
+# Node / Web / Capacitor legacy build outputs
+node_modules/
+android/
+ios/
+.DS_Store
+Thumbs.db
+*.log
+*.bak
+*.tmp
+www/*.apk
+www/*.ipa
+www/AirBlade_Dashboard/
+
+# Firmware backups / unused legacy PCM header / local build outputs
+firmware/AirBlade_Dashboard/domixi_pcm.h
+firmware/AirBlade_Dashboard/*.bak
+firmware/AirBlade_Dashboard/build/
+build_esp32/
+
+# Android Native build & IDE artifacts
+android-native/.gradle/
+android-native/.kotlin/
+android-native/app/build/
+android-native/build/
+android-native/local.properties
+android-native/screencap*.png
+android-native/*.apk
+
+# iOS Native build & generated artifacts
+ios-native/build/
+ios-native/Payload/
+ios-native/*.xcodeproj/
+ios-native/*.xcworkspace/
+ios-native/*.ipa
+ios-native/*.log
+ios-native/.github/

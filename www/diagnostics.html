@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <title>Chẩn đoán ECU · Air Blade 125</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app-theme.css">
+  <script src="js/app_shell.js"></script>
+  <script src="js/ios_statusbar.js"></script>
+  <style>
+    .status-strip { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .badge {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      padding: 6px 10px;
+      border-radius: 99px;
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hair);
+      color: var(--text-secondary);
+    }
+    .badge.ok { color: var(--ok); border-color: var(--ok-border); background-color: var(--ok-soft); }
+    .badge.warn { color: var(--warn); border-color: var(--warn-border); background-color: var(--warn-soft); }
+    .badge.err { color: var(--crimson); border-color: var(--crimson-border); background-color: var(--crimson-soft); }
+    .dtc-card { display: flex; flex-direction: column; gap: 12px; }
+    .dtc-status { font-family: var(--font-mono); font-size: 14px; font-weight: 700; color: var(--text-secondary); }
+    .dtc-status.ok { color: var(--ok); }
+    .dtc-status.err { color: var(--crimson); }
+    .dtc-status.warn { color: var(--warn); }
+    .sw-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+    .sw-tile {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hair);
+      border-radius: var(--radius-md);
+      padding: 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 600;
+    }
+    .sw-val { font-family: var(--font-mono); font-size: 12px; color: var(--accent); font-weight: 700; text-align: right; }
+    .diag-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 12px; }
+  </style>
+</head>
+<body>
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button type="button" class="icon-btn" onclick="AppShell.goBack()" aria-label="Quay lại">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="topbar-title-wrap">
+      <div class="topbar-title">Chẩn đoán ECU</div>
+      <div class="topbar-sub">KWP2000 &amp; Honda 0x72</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button type="button" class="ble-pill" id="topBlePill">OFFLINE</button>
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="Đổi giao diện Ngày hoặc Đêm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+      <span data-theme-label>Đêm</span>
+    </button>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <div class="status-strip">
+    <span class="badge" id="badgeBle">BLE: Chưa kết nối</span>
+    <span class="badge" id="badgeEcu">ECU: Chờ K-Line</span>
+    <span class="badge" id="badgeProto">Giao thức: --</span>
+    <span class="badge" id="badgeFw">FW: --</span>
+    <span class="badge" id="badgeHealth" style="display:none;"></span>
+  </div>
+
+  <h2 class="section-heading">Mã lỗi động cơ (Stored &amp; Pending DTC)</h2>
+  <section class="panel dtc-card">
+    <div class="dtc-status" id="dtcText">Chờ kết nối BLE với mạch ESP32-S3 để đọc mã lỗi ECU...</div>
+    <button type="button" class="btn btn-crimson btn-block" id="btnClearDtc" onclick="clearDtcNow()">Xóa mã lỗi ECU (Mode 0x04)</button>
+  </section>
+
+  <h2 class="section-heading">Cảm biến thời gian thực</h2>
+  <section class="metric-grid cols-4" aria-label="Thông số cảm biến động cơ">
+    <div class="metric-tile"><span class="metric-lbl">Vòng tua (RPM)</span><div class="metric-val-row"><span class="metric-val" id="diag-rpm">--</span><span class="metric-unit">rpm</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Tốc độ xe</span><div class="metric-val-row"><span class="metric-val" id="diag-speed">--</span><span class="metric-unit">km/h</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Nước mát (ECT)</span><div class="metric-val-row"><span class="metric-val" id="diag-ect">--</span><span class="metric-unit">°C</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Khí nạp (IAT)</span><div class="metric-val-row"><span class="metric-val" id="diag-iat">--</span><span class="metric-unit">°C</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Bướm ga (TPS)</span><div class="metric-val-row"><span class="metric-val" id="diag-tps">--</span><span class="metric-unit">%</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Áp suất nạp (MAP)</span><div class="metric-val-row"><span class="metric-val" id="diag-map">--</span><span class="metric-unit">kPa</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Cảm biến Oxy (O2)</span><div class="metric-val-row"><span class="metric-val" id="diag-o2">--</span><span class="metric-unit">V</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Ắc quy (BAT)</span><div class="metric-val-row"><span class="metric-val" id="diag-batt">--</span><span class="metric-unit">V</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Tải động cơ</span><div class="metric-val-row"><span class="metric-val" id="diag-load">--</span><span class="metric-unit">%</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Đánh lửa (Ign)</span><div class="metric-val-row"><span class="metric-val" id="diag-ign">--</span><span class="metric-unit">°BTDC</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Phun xăng (Ti)</span><div class="metric-val-row"><span class="metric-val" id="diag-ti">--</span><span class="metric-unit">ms</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">STFT / LTFT</span><div class="metric-val-row"><span class="metric-val" id="diag-trim">--</span><span class="metric-unit">%</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Khí quyển (Baro)</span><div class="metric-val-row"><span class="metric-val" id="diag-baro">--</span><span class="metric-unit">kPa</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Fuel Sys (0x03)</span><div class="metric-val-row"><span class="metric-val" id="diag-fsys">--</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Thời gian nổ máy</span><div class="metric-val-row"><span class="metric-val" id="diag-run">--</span><span class="metric-unit">s</span></div></div>
+    <div class="metric-tile"><span class="metric-lbl">Tiêu thụ tức thời</span><div class="metric-val-row"><span class="metric-val" id="diag-fuel">--</span><span class="metric-unit">L/100</span></div></div>
+  </section>
+
+  <h2 class="section-heading">Công tắc xe &amp; Đỉnh phiên chạy</h2>
+  <section class="sw-grid">
+    <div class="sw-tile"><span>Chân chống bên</span><span class="sw-val" id="sw-stand">--</span></div>
+    <div class="sw-tile"><span>Idling Stop</span><span class="sw-val" id="sw-idling">--</span></div>
+    <div class="sw-tile"><span>Phanh / Đề</span><span class="sw-val" id="sw-brake">--</span></div>
+    <div class="sw-tile"><span>Đỉnh RPM / Speed / ECT</span><span class="sw-val" id="diag-peaks">--</span></div>
+  </section>
+
+  <div class="diag-actions">
+    <button type="button" class="btn btn-primary" onclick="resetPeaksNow()">Reset đỉnh phiên</button>
+    <button type="button" class="btn" id="btnDiagDemo">Bật Demo Test</button>
+  </div>
+</main>
+
+<script src="js/data_engine.js"></script>
+<script src="js/ble_manager.js"></script>
+<script>
+  AppShell.renderDock('diagnostics');
+  AppShell.bindBlePill('topBlePill');
+
+  function updateBadges(d) {
+    const bBle = document.getElementById('badgeBle');
+    const bEcu = document.getElementById('badgeEcu');
+    const bProto = document.getElementById('badgeProto');
+    const bFw = document.getElementById('badgeFw');
+    const bHealth = document.getElementById('badgeHealth');
+
+    bBle.textContent = d.isConnected ? 'BLE: Đã kết nối' : (d.isMocking ? 'Demo Mode' : 'BLE: Chưa kết nối');
+    bBle.className = 'badge ' + (d.isConnected ? 'ok' : (d.isMocking ? 'warn' : ''));
+
+    bEcu.textContent = d.ecuConnected ? 'ECU: Online' : 'ECU: Chờ K-Line';
+    bEcu.className = 'badge ' + (d.ecuConnected ? 'ok' : '');
+
+    bProto.textContent = 'Giao thức: ' + (d.isConnected || d.isMocking ? (d.honda72Active ? 'Honda 0x72' : 'KWP2000') : '--');
+    bFw.textContent = d.fwVersion ? ('FW: v' + (d.fwVersion / 10).toFixed(1)) : 'FW: --';
+
+    const hf = d.healthFlags || 0;
+    const warns = [];
+    if (hf & 0x20) warns.push('Quá nhiệt');
+    if (hf & 0x04) warns.push('Lỗi sạc');
+    if (hf & 0x02) warns.push('Bình yếu');
+    if (hf & 0x08) warns.push('Máy nguội');
+    if (hf & 0x01) warns.push('Stealth');
+    if (warns.length) {
+      bHealth.style.display = 'inline-block';
+      bHealth.textContent = warns.join(' · ');
+      bHealth.className = 'badge ' + ((hf & 0x26) ? 'err' : 'warn');
+    } else {
+      bHealth.style.display = 'none';
+    }
+  }
+
+  window.addEventListener('ecu_data', (e) => {
+    const d = e.detail;
+    if (!d || d.isBooting) return;
+    updateBadges(d);
+
+    const hasLive = d.isConnected || d.isMocking;
+    if (!hasLive) return;
+
+    document.getElementById('diag-rpm').textContent   = Math.round(d.rpm || 0).toLocaleString('en-US');
+    document.getElementById('diag-speed').textContent = Math.round(d.speed || 0);
+    document.getElementById('diag-ect').textContent   = Math.round(d.ect ?? 0);
+    document.getElementById('diag-iat').textContent   = Math.round(d.iat ?? 0);
+    document.getElementById('diag-tps').textContent   = Math.round(d.tps || 0);
+    document.getElementById('diag-map').textContent   = Math.round(d.map || 0);
+    document.getElementById('diag-o2').textContent    = Number(d.o2Voltage || 0).toFixed(2);
+    document.getElementById('diag-batt').textContent  = Number(d.battery || 0).toFixed(2);
+    document.getElementById('diag-load').textContent  = Math.round(d.engineLoad || 0);
+    document.getElementById('diag-ign').textContent   = Math.round(d.ignitionTiming ?? 0);
+    document.getElementById('diag-ti').textContent    = Number(d.injectorPulse || 0).toFixed(2);
+    document.getElementById('diag-trim').textContent  = `${d.stft ?? 0}/${d.ltft ?? 0}`;
+    document.getElementById('diag-baro').textContent  = Math.round(d.baro || 101);
+    document.getElementById('diag-fsys').textContent  = d.fuelSysStatus ? ('0x' + d.fuelSysStatus.toString(16).toUpperCase()) : '0';
+    document.getElementById('diag-run').textContent   = Math.round(d.runTime || 0);
+    document.getElementById('diag-fuel').textContent  = Number(d.instantL100km || 0).toFixed(1);
+
+    document.getElementById('sw-stand').textContent   = d.sideStandDown ? 'Hạ chống' : 'Gạt lên';
+    document.getElementById('sw-idling').textContent  = d.idlingStopActive ? 'Đang ngắt' : (d.idlingStopSwitch ? 'Sẵn sàng' : 'Tắt');
+    document.getElementById('sw-brake').textContent   = (d.brakeActive ? 'Phanh' : 'Nhả') + ' / ' + (d.starterActive ? 'Đề' : 'Tắt');
+    document.getElementById('diag-peaks').textContent = `${d.tripPeakRpm || 0} / ${d.tripMaxSpeed || 0} / ${d.tripMaxEct || 0}°C`;
+
+    const dtcEl = document.getElementById('dtcText');
+    if ((!d.dtc || d.dtc.length === 0) && d.ecuConnected) {
+      dtcEl.textContent = 'Hệ thống bình thường — 0 mã lỗi (0 DTC)';
+      dtcEl.className = 'dtc-status ok';
+    }
+  });
+
+  window.addEventListener('ecu_dtc', (e) => {
+    const codes = (e.detail && e.detail.codes) || [];
+    const el = document.getElementById('dtcText');
+    if (codes.length > 0) {
+      el.textContent = 'Phát hiện mã lỗi: ' + codes.join(', ');
+      el.className = 'dtc-status err';
+    } else {
+      el.textContent = 'Hệ thống bình thường — 0 mã lỗi (0 DTC)';
+      el.className = 'dtc-status ok';
+    }
+  });
+
+  async function clearDtcNow() {
+    const el = document.getElementById('dtcText');
+    if (window.AndroidDash && window.AndroidDash.clearDtc) {
+      window.AndroidDash.clearDtc();
+      el.textContent = 'Đã gửi lệnh xóa lỗi qua ứng dụng Native';
+      el.className = 'dtc-status ok';
+      return;
+    }
+    if (window.BLEManager) {
+      try {
+        const sent = await window.BLEManager.clearDTC();
+        el.textContent = sent ? 'Đã gửi lệnh xóa lỗi (Mode 0x04)' : 'Chưa kết nối BLE để gửi lệnh.';
+        el.className = 'dtc-status ' + (sent ? 'ok' : 'warn');
+      } catch (e) {
+        el.textContent = 'Lỗi: ' + e.message;
+        el.className = 'dtc-status err';
+      }
+    }
+  }
+
+  async function resetPeaksNow() {
+    if (window.BLEManager) {
+      try { await window.BLEManager.resetTripPeaks(); } catch (e) {}
+    }
+  }
+
+  document.getElementById('btnDiagDemo').addEventListener('click', () => {
+    if (!window.ECUController || !window.ECUData) return;
+    if (window.ECUData.isMocking) {
+      if (window.ECUController.stopMockData) window.ECUController.stopMockData();
+      window.ECUData.isMocking = false;
+      document.getElementById('btnDiagDemo').textContent = 'Bật Demo Test';
+    } else {
+      window.ECUController.startMockData();
+      document.getElementById('btnDiagDemo').textContent = 'Tắt Demo Test';
+    }
+  });
+</script>
+</body>
+</html>

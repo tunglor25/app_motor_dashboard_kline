@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Crazy Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Share+Tech+Mono&family=Orbitron:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --cyan: #00e5ff;
+    --red: #ff003c;
+    --amber: #ffb703;
+    --green: #00ff66;
+    --bg-dark: #050608;
+    --bg-panel: rgba(10, 12, 16, 0.85);
+    --dim: rgba(255,255,255,0.45);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; 
+      -webkit-user-select: none; user-select: none;
+      -webkit-touch-callout: none;
+      -webkit-tap-highlight-color: transparent; }
+  body {
+    background: var(--bg-dark); color: #fff; font-family: 'Share Tech Mono', monospace;
+    overflow: hidden; width: 100vw; height: 100vh;
+  }
+  
+  .ambient-glow {
+    position: absolute; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0;
+    background: radial-gradient(circle at 35% 50%, rgba(0,229,255,0.1) 0%, transparent 60%),
+                radial-gradient(circle at 65% 50%, rgba(255,0,60,0.1) 0%, transparent 60%);
+  }
+  .ambient-glow::after {
+    content: ""; position: absolute; bottom: 0; left: -25%; width: 150%; height: 70%;
+    background-image: 
+      linear-gradient(rgba(0, 229, 255, 0.15) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0, 229, 255, 0.15) 1px, transparent 1px);
+    background-size: 30px 30px;
+    transform: perspective(400px) rotateX(70deg);
+    transform-origin: bottom center;
+    -webkit-mask-image: linear-gradient(to bottom, transparent 0%, black 80%);
+    mask-image: linear-gradient(to bottom, transparent 0%, black 80%);
+    z-index: -1;
+  }
+
+  .hud-wrapper {
+    position: relative; z-index: 10; width: 100%; height: 100%; display: flex; flex-direction: column;
+    padding: env(safe-area-inset-top, 8px) env(safe-area-inset-right, 16px) env(safe-area-inset-bottom, 8px) env(safe-area-inset-left, 16px);
+  }
+
+  /* TOP / BOTTOM BARS */
+  .top-bar, .bottom-bar {
+    display: flex; justify-content: space-between; align-items: center; height: 20px;
+  }
+  .tb-group { display: flex; gap: 15px; align-items: center; font-size: 11px; color: var(--dim); }
+  .tb-title { font-family: 'Orbitron', sans-serif; font-size: 14px; color: #fff; font-weight: bold; letter-spacing: 1px; }
+
+  .bb-connection { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--dim); }
+  .bb-connection span { color: var(--green); font-weight: bold; }
+  .bb-settings { color: var(--dim); cursor: pointer; display: flex; align-items: center; gap: 6px; font-size: 11px; text-transform: uppercase;}
+
+  /* MAIN LAYOUT */
+  .hud-main {
+    flex: 1; display: flex; justify-content: space-between; align-items: center; position: relative;
+    margin: 8px 0;
+  }
+  
+  /* PANELS */
+  .side-panel {
+    width: 230px; height: 100%; display: flex; flex-direction: column; gap: 8px; z-index: 5;
+  }
+  .hud-box {
+    background: linear-gradient(135deg, rgba(20,24,32,0.85), rgba(8,10,14,0.85));
+    backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+    box-shadow: inset 0 0 15px rgba(0,0,0,0.8);
+    padding: 8px 10px; position: relative; flex: 1; display: flex; flex-direction: column; justify-content: center;
+    border: none;
+  }
+  
+  /* Chamfers */
+  .chamfer-tl { clip-path: polygon(20px 0, 100% 0, 100% 100%, 0 100%, 0 20px); border-top: 2px solid var(--cyan); border-left: 2px solid rgba(0,229,255,0.3); border-top-left-radius: 0; }
+  .chamfer-tr { clip-path: polygon(0 0, calc(100% - 20px) 0, 100% 20px, 100% 100%, 0 100%); border-top: 2px solid var(--red); border-right: 2px solid rgba(255,0,60,0.3); }
+  .chamfer-bl { clip-path: polygon(0 0, 100% 0, 100% 100%, 20px 100%, 0 calc(100% - 20px)); border-bottom: 2px solid var(--cyan); border-left: 2px solid rgba(0,229,255,0.3); }
+  .chamfer-br { clip-path: polygon(0 0, 100% 0, 100% calc(100% - 20px), calc(100% - 20px) 100%, 0 100%); border-bottom: 2px solid var(--cyan); border-right: 2px solid rgba(0,229,255,0.3); }
+  
+  .box-title { font-size: 10px; color: var(--dim); letter-spacing: 1px; margin-bottom: 8px; text-transform: uppercase; font-family: 'Share Tech Mono'; display: flex; justify-content: space-between;}
+  
+  /* --- LEFT PANEL --- */
+  .ect-layout { display: flex; gap: 12px; align-items: stretch; flex: 1; }
+  .ect-graph { display: flex; flex-direction: column-reverse; width: 14px; justify-content: space-between; }
+  .ect-graph div { height: 4px; background: rgba(0,229,255,0.15); }
+  .ect-graph div.active { background: var(--cyan); box-shadow: 0 0 5px var(--cyan); }
+  .ect-graph div.warn { background: var(--amber); box-shadow: 0 0 5px var(--amber); }
+  .ect-graph div.alert { background: var(--red); box-shadow: 0 0 5px var(--red); }
+  .ect-info { display: flex; flex-direction: column; justify-content: center; }
+  .ect-val { font-family: 'Orbitron', sans-serif; font-size: 22px; font-weight: 700; margin-bottom: 2px; }
+  .ect-icons { display: flex; gap: 8px; font-size: 14px; color: rgba(255,0,60,0.3); }
+
+  .tps-layout { display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: center; }
+  .tps-val { font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; }
+  .tps-graph { display: flex; align-items: flex-end; gap: 3px; height: 30px; }
+  .tps-graph div { flex: 1; background: rgba(0,229,255,0.15); transform: skewX(-15deg); }
+  .tps-graph div.active { background: var(--cyan); box-shadow: 0 0 5px var(--cyan); }
+
+  .trip-layout { display: flex; flex-direction: column; justify-content: space-around; flex: 1; font-size: 12px;}
+  .trip-row { display: flex; justify-content: space-between; }
+  .trip-row span:last-child { font-weight: bold; color: #fff; }
+
+  /* --- RIGHT PANEL --- */
+  .batt-layout { display: flex; flex-direction: column; gap: 6px; flex: 1; justify-content: center; }
+  .batt-val { font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; text-align: right; display: flex; justify-content: flex-end; align-items: baseline; gap: 6px;}
+  .batt-status { font-size: 11px; font-family: 'Share Tech Mono'; color: var(--green); }
+  .batt-graph { display: flex; align-items: flex-end; gap: 3px; height: 30px; justify-content: center;}
+  .batt-graph div { width: 8px; background: rgba(0,229,255,0.15); }
+  .batt-graph div.active { background: var(--cyan); box-shadow: 0 0 5px var(--cyan); }
+
+  .diag-list { display: flex; flex-direction: column; justify-content: space-around; flex: 1; font-size: 12px; }
+  .diag-row { display: flex; align-items: center; gap: 8px; }
+  .diag-icon { font-size: 14px; width: 20px; text-align: center; color: var(--green); }
+  .diag-text { flex: 1; color: var(--dim); }
+  .diag-stat { font-weight: bold; color: var(--green); }
+  .diag-stat.alert { color: var(--red); animation: blink 1s infinite; }
+  .diag-icon.alert { color: var(--red); animation: blink 1s infinite; }
+  @keyframes blink { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+  .time-layout { display: flex; flex-direction: column; justify-content: center; align-items: flex-end; flex: 1; }
+  .time-date { font-size: 10px; color: var(--dim); margin-bottom: 2px; text-transform: uppercase; }
+  .time-clock { font-family: 'Orbitron', sans-serif; font-size: 22px; font-weight: 700; }
+
+  /* --- CENTER GAUGE --- */
+  .center-gauge {
+    position: relative; width: 330px; height: 330px; display: flex; justify-content: center; align-items: center; z-index: 10;
+  }
+  .svg-gauge { width: 100%; height: 100%; position: absolute; top: 0; left: 0; overflow: visible;}
+  
+  .speed-container { display: flex; flex-direction: column; align-items: center; position: absolute; top: 45%; transform: translateY(-50%); }
+  .speed-lbl { font-size: 11px; color: var(--dim); letter-spacing: 2px; margin-bottom: -2px; }
+  .speed-val { font-family: 'Orbitron', sans-serif; font-size: 80px; font-weight: 900; line-height: 1; color: var(--cyan); text-shadow: 0 0 25px rgba(0,229,255,0.6); letter-spacing: -2px; }
+  .speed-unit { font-size: 14px; color: var(--cyan); margin-top: 0px; }
+  
+  .gear-container { position: absolute; bottom: 20%; display: flex; flex-direction: column; align-items: center; }
+  .gear-val { font-family: 'Orbitron', sans-serif; font-size: 20px; font-weight: 700; color: var(--red); text-shadow: 0 0 15px rgba(255,0,60,0.6); line-height: 1; border: 1px solid rgba(255,0,60,0.5); padding: 4px 12px; border-radius: 4px; background: rgba(255,0,60,0.1); }
+  .gear-lbl { font-size: 9px; color: var(--dim); letter-spacing: 1px; margin-top: 6px; }
+
+  .bottom-info { position: absolute; bottom: 10%; width: 60%; display: flex; justify-content: space-between; font-size: 11px; color: var(--dim); }
+  .bottom-info span { color: #fff; font-weight: bold;}
+
+  /* Speed limit sign - sits in the empty gap above the center gauge, not on top of it */
+  .speed-limit-sign {
+    position: absolute; top: 0; left: 50%; transform: translateX(-50%);
+    width: 50px; height: 50px; border-radius: 50%;
+    border: 4px solid var(--red); background: #ffffff; display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 15px rgba(255,0,60,0.6); z-index: 20; transition: opacity 0.3s; opacity: 0;
+  }
+  .speed-limit-val { font-family: 'Orbitron', sans-serif; font-size: 22px; font-weight: 900; color: #111; line-height: 1; }
+  
+  /* Aggressive Screen Warning */
+  @keyframes screenFlash {
+    0% { box-shadow: inset 0 0 100px rgba(0,0,0,0.8); }
+    50% { box-shadow: inset 0 0 150px rgba(255,0,60,0.6); }
+    100% { box-shadow: inset 0 0 100px rgba(0,0,0,0.8); }
+  }
+  .hud-wrapper.alert-flash::after {
+    content: ""; position: absolute; inset: 0; pointer-events: none; z-index: 100;
+    animation: screenFlash 0.5s infinite;
+  }
+  .speed-alert {
+    color: var(--red) !important;
+    text-shadow: 0 0 40px rgba(255,0,60,0.9) !important;
+    animation: speedPulse 0.5s infinite alternate;
+  }
+  @keyframes speedPulse {
+    from { transform: scale(1); }
+    to { transform: scale(1.05); }
+  }
+  
+  @keyframes flash-alert { 0%,100%{opacity:1; transform:scale(1);} 50%{opacity:0.3; transform:scale(1.1); box-shadow: 0 0 25px rgba(255,0,0,0.8); border-color: red;} }
+  .flash-alert { animation: flash-alert 0.3s infinite; }
+
+  @media (max-width: 800px) {
+    .side-panel { width: 190px; }
+    .center-gauge { width: 280px; height: 280px; }
+    .speed-val { font-size: 60px; }
+    .hud-box { padding: 6px; }
+  }
+
+  /* This HUD only fits a wide landscape layout (fixed-width side panels +
+     circular gauge). Rather than squeeze/overlap in portrait, show a
+     rotate prompt instead. */
+  .rotate-hint {
+    display: none;
+    position: fixed; inset: 0; z-index: 1000;
+    background: var(--bg-dark);
+    flex-direction: column; align-items: center; justify-content: center; gap: 16px;
+    text-align: center; padding: 24px;
+  }
+  .rotate-hint .icon { font-size: 48px; animation: rotateHintSpin 1.8s ease-in-out infinite; }
+  .rotate-hint .msg { font-family: 'Orbitron', sans-serif; font-size: 14px; letter-spacing: 1px; color: var(--dim); max-width: 280px; }
+  @keyframes rotateHintSpin {
+    0%, 100% { transform: rotate(0deg); }
+    50% { transform: rotate(90deg); }
+  }
+  @media (orientation: portrait) {
+    .hud-wrapper, .ambient-glow { display: none; }
+    .rotate-hint { display: flex; }
+  }
+
+  /* === MUSIC FAB & POPUP === */
+  .music-fab {
+    position: absolute; bottom: 8px; left: 8px;
+    width: 48px; height: 48px; border-radius: 50%;
+    background: rgba(10,12,16,0.8); border: 2px solid var(--cyan);
+    color: var(--cyan); font-size: 20px;
+    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 0 12px rgba(43,231,255,0.4);
+    cursor: pointer; z-index: 100; transition: all 0.2s;
+  }
+  .music-fab:active { transform: scale(0.9); }
+  .music-fab.hidden { display: none; }
+
+  .music-popup-overlay {
+    position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+    backdrop-filter: blur(4px); z-index: 999;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; pointer-events: none; transition: opacity 0.3s;
+  }
+  .music-popup-overlay.show { opacity: 1; pointer-events: auto; }
+
+  .music-popup {
+    background: rgba(10,12,16,0.95);
+    border: 1px solid var(--cyan);
+    border-radius: 16px; padding: 20px;
+    width: 280px; max-width: 90vw;
+    box-shadow: 0 0 20px rgba(43,231,255,0.3);
+    display: flex; flex-direction: column; align-items: center;
+    transform: translateY(20px); transition: transform 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+  .music-popup-overlay.show .music-popup { transform: translateY(0); }
+
+  .mp-art {
+    width: 160px; height: 160px; border-radius: 12px;
+    object-fit: cover; border: 1px solid rgba(255,255,255,0.1);
+    margin-bottom: 16px; background: #111;
+  }
+  .mp-title {
+    font-family: 'Share Tech Mono', monospace; font-size: 16px;
+    color: var(--cyan); text-align: center; margin-bottom: 4px;
+    width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mp-artist {
+    font-family: 'Share Tech Mono', monospace; font-size: 12px;
+    color: var(--dim); text-align: center; margin-bottom: 20px;
+    width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .mp-controls {
+    display: flex; align-items: center; gap: 24px;
+  }
+  .mp-btn {
+    width: 44px; height: 44px; border-radius: 50%;
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1);
+    color: #fff; font-size: 18px; display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all 0.2s;
+  }
+  .mp-btn:active { background: rgba(255,255,255,0.15); transform: scale(0.9); }
+  .mp-btn.play {
+    width: 56px; height: 56px; background: var(--cyan); color: #000; font-size: 24px;
+    box-shadow: 0 0 15px rgba(43,231,255,0.5); border: none;
+  }
+  .mp-btn.play:active { background: #fff; }
+
+</style>
+</head>
+<body>
+
+<div class="rotate-hint">
+  <div class="icon">📱</div>
+  <div class="msg">XOAY NGANG MÁY ĐỂ XEM MÀN HÌNH NÀY</div>
+</div>
+
+<div class="ambient-glow"></div>
+<div class="hud-wrapper">
+  
+  <div class="top-bar">
+    <div class="tb-title">STATUS</div>
+    <div class="tb-group">
+      <span>LEAN ANGLE: <span style="color:#fff">0°</span></span>
+      <span>O2: <span style="color:#fff">0.98</span></span>
+      <span style="color:var(--red); font-family:'Orbitron',sans-serif; font-weight:bold;">REDLINE: 11,500</span>
+    </div>
+    <div class="tb-title">TELEMETRY</div>
+  </div>
+  
+  <div class="hud-main">
+    
+    <!-- LEFT PANEL -->
+    <div class="side-panel">
+      <!-- ECT -->
+      <div class="hud-box chamfer-tl" style="flex: 1.2;">
+        <div class="box-title">ENGINE COOLANT TEMP <span>ECT</span></div>
+        <div class="ect-layout">
+          <div class="ect-graph" id="ectBars"></div>
+          <div class="ect-info">
+            <div class="ect-val"><span id="ectVal">--</span><span style="font-size:14px; margin-left:2px;">°C</span></div>
+            <div class="ect-icons">
+              <span id="ectIconThermo">🌡</span>
+              <span id="ectIconWarn">⚠</span>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <!-- TPS -->
+      <div class="hud-box" style="flex: 1;">
+        <div class="box-title">THROTTLE POSITION <span>TPS</span></div>
+        <div class="tps-layout">
+          <div class="tps-val"><span id="tpsVal">--</span>%</div>
+          <div class="tps-graph" id="tpsBars"></div>
+        </div>
+      </div>
+      
+      <!-- TRIP -->
+      <div class="hud-box chamfer-bl" style="flex: 0.8;">
+        <div class="trip-layout">
+          <div class="trip-row"><span>Trip 1:</span><span id="tripVal">0.0 km</span></div>
+        </div>
+      </div>
+    </div>
+    
+    <!-- CENTER GAUGE -->
+    <div class="center-gauge">
+      <svg class="svg-gauge" viewBox="-200 -200 400 400">
+        <defs>
+          <linearGradient id="glowGrad" x1="0%" y1="100%" x2="100%" y2="100%">
+            <stop offset="0%" stop-color="#00e5ff"/>
+            <stop offset="60%" stop-color="#00e5ff"/>
+            <stop offset="85%" stop-color="#ffb703"/>
+            <stop offset="100%" stop-color="#ff003c"/>
+          </linearGradient>
+          <filter id="neonGlow">
+            <feGaussianBlur stdDeviation="6" result="coloredBlur"/>
+            <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+          </filter>
+        </defs>
+
+        <!-- Dynamic elements generated in JS -->
+        <g id="outerTicks"></g>
+        <g id="rpmLabels"></g>
+        
+        <!-- Inner thin decorative border -->
+        <path d="M -109.6 109.6 A 155 155 0 1 1 109.6 109.6" fill="none" stroke="rgba(0,229,255,0.15)" stroke-width="2" />
+        <path d="M -99 99 A 140 140 0 1 1 99 99" fill="none" stroke="rgba(255,255,255,0.05)" stroke-width="22" stroke-linecap="butt" />
+        
+        <!-- Active RPM arc -->
+        <path id="rpmArc" d="M -99 99 A 140 140 0 1 1 99 99" fill="none" stroke="url(#glowGrad)" stroke-width="22" stroke-linecap="butt" filter="url(#neonGlow)" />
+      </svg>
+      
+      <div class="speed-container">
+        <div class="speed-lbl">SPEED</div>
+        <div class="speed-val" id="speedVal">0</div>
+        <div class="speed-unit">km/h</div>
+      </div>
+      
+      <div class="gear-container">
+        <div class="gear-val">AUTO</div>
+        <div class="gear-lbl">GEAR</div>
+      </div>
+      
+      <div class="bottom-info">
+        <div>RPM <span id="rpmBotVal">0</span></div>
+        <div>ODO <span>12,875 km</span></div>
+      </div>
+    </div>
+
+    <div class="speed-limit-sign" id="speedLimitSign">
+      <span class="speed-limit-val" id="speedLimitVal">--</span>
+    </div>
+
+    <!-- RIGHT PANEL -->
+    <div class="side-panel">
+      <!-- BATT -->
+      <div class="hud-box chamfer-tr" style="flex: 1.2;">
+        <div class="box-title">BATTERY VOLTAGE <span>BATT</span></div>
+        <div class="batt-layout">
+          <div class="batt-val"><span id="battVal">--</span><span style="font-size:16px;">V</span> <span class="batt-status" id="battStatus">GOOD</span></div>
+          <div class="batt-graph" id="battBars"></div>
+        </div>
+      </div>
+      
+      <!-- DIAGNOSTICS -->
+      <div class="hud-box" style="flex: 1;">
+        <div class="box-title" style="margin-bottom:2px;">ENGINE DIAGNOSTICS <span>DTCs: <span id="dtcCount" style="color:var(--green)">0</span></span></div>
+        <div class="diag-list">
+          <div class="diag-row"><span class="diag-icon" id="iconEng">⚙</span><span class="diag-text">Engine:</span><span class="diag-stat" id="statEng">OK</span></div>
+          <div class="diag-row"><span class="diag-icon" id="iconAbs">◉</span><span class="diag-text">ABS:</span><span class="diag-stat" id="statAbs">OK</span></div>
+          <div class="diag-row"><span class="diag-icon" id="iconFuel">⛽</span><span class="diag-text">Fuel Sys:</span><span class="diag-stat" id="statFuel">OK</span></div>
+          <div class="diag-row"><span class="diag-icon" id="iconFault">⚠</span><span class="diag-text">Faults:</span><span class="diag-stat" id="statFault">NONE</span></div>
+        </div>
+      </div>
+      
+      <!-- TIME -->
+      <div class="hud-box chamfer-br" style="flex: 0.8;">
+        <div class="time-layout">
+          <div class="time-date" id="dateStr">SAT, 26 OCT</div>
+          <div class="time-clock" id="clock">00:00:00</div>
+        </div>
+      </div>
+    </div>
+    
+  </div>
+  
+  <!-- BOTTOM BAR -->
+  <div class="bottom-bar">
+    <div class="bb-connection">
+      🔌 DIAGNOSTIC CONNECTION: <span>CONNECTED</span>
+    </div>
+    <div class="bb-settings" id="btnGear">
+      PROFILE SETTINGS ⚙
+    </div>
+  </div>
+
+  <!-- MUSIC FAB -->
+  <div class="music-fab hidden" id="musicFab">🎵</div>
+
+</div>
+
+<!-- MUSIC POPUP -->
+<div class="music-popup-overlay" id="musicOverlay">
+  <div class="music-popup" id="musicPopup">
+    <img class="mp-art" id="mpArt" src="data:image/gif;base64,R0lGODlhAQABAAD/ACwAAAAAAQABAAACADs=" alt="Art"/>
+    <div class="mp-title" id="mpTitle">No music playing</div>
+    <div class="mp-artist" id="mpArtist"></div>
+    <div class="mp-controls">
+      <button class="mp-btn" id="mpPrev">⏮</button>
+      <button class="mp-btn play" id="mpPlayPause">▶</button>
+      <button class="mp-btn" id="mpNext">⏭</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/data_engine.js"></script>
+<script src="js/ble_manager.js"></script>
+<script src="js/trip_tracker.js"></script>
+<script src="js/gps_manager.js"></script>
+<script>
+  window.lastGPSSpeed = 0;
+  window.addEventListener('gps_data', (e) => {
+    if (e.detail.speed !== null && e.detail.speed >= 0) {
+      window.lastGPSSpeed = Math.round(e.detail.speed);
+    }
+  });
+
+  // --- CLOCK ---
+  function updateClock() {
+    const n = new Date();
+    document.getElementById('clock').textContent = 
+      String(n.getHours()).padStart(2,'0') + ':' + 
+      String(n.getMinutes()).padStart(2,'0') + ':' + 
+      String(n.getSeconds()).padStart(2,'0');
+    
+    const days = ['SUN','MON','TUE','WED','THU','FRI','SAT'];
+    const months = ['JAN','FEB','MAR','APR','MAY','JUN','JUL','AUG','SEP','OCT','NOV','DEC'];
+    
+    let ampm = n.getHours() >= 12 ? 'PM' : 'AM';
+    let h12 = n.getHours() % 12; h12 = h12 ? h12 : 12;
+    let timeStr = String(h12).padStart(2,'0') + ':' + String(n.getMinutes()).padStart(2,'0') + ' ' + ampm;
+    
+    document.getElementById('dateStr').textContent = timeStr + ' | ' + days[n.getDay()] + ', ' + n.getDate() + ' ' + months[n.getMonth()];
+  }
+  setInterval(updateClock, 1000); updateClock();
+
+  // --- SETTINGS ---
+  document.getElementById('btnGear').addEventListener('click', () => {
+    window.location.href = 'settings.html';
+  });
+
+  // --- SVG GAUGE LOGIC ---
+  function polar(cx, cy, r, angleDeg){
+    const rad = angleDeg * Math.PI / 180;
+    return { x: cx + r * Math.sin(rad), y: cy - r * Math.cos(rad) };
+  }
+  
+  const START_ANGLE = -135;
+  const END_ANGLE = 135;
+  const MAX_RPM = 14000;
+  
+  // 1. Generate Outer Ticks
+  const outerTicks = document.getElementById('outerTicks');
+  const numTicks = 60;
+  for(let i=0; i<=numTicks; i++) {
+    const ratio = i / numTicks;
+    const angle = START_ANGLE + (END_ANGLE - START_ANGLE) * ratio;
+    
+    // Gradient coloring for ticks based on position
+    let color = 'rgba(0,229,255,0.6)';
+    if(ratio > 0.7) color = '#ffb703';
+    if(ratio > 0.85) color = '#ff003c';
+    
+    const inner = polar(0, 0, 165, angle);
+    const outer = polar(0, 0, i%5===0 ? 175 : 170, angle);
+    
+    const line = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    line.setAttribute('x1', inner.x); line.setAttribute('y1', inner.y);
+    line.setAttribute('x2', outer.x); line.setAttribute('y2', outer.y);
+    line.setAttribute('stroke', color);
+    line.setAttribute('stroke-width', i%5===0 ? '3' : '2');
+    outerTicks.appendChild(line);
+  }
+  
+  // 2. Generate RPM Labels
+  const rpmLabels = document.getElementById('rpmLabels');
+  for(let i=1; i<=14; i++) {
+    const ratio = i / 14;
+    const angle = START_ANGLE + (END_ANGLE - START_ANGLE) * ratio;
+    
+    let color = '#fff';
+    if(i >= 10) color = '#ffb703';
+    if(i >= 12) color = '#ff003c';
+    
+    const pos = polar(0, 0, 192, angle); // Outside the outer ticks
+    
+    const txt = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+    txt.setAttribute('x', pos.x);
+    txt.setAttribute('y', pos.y + 6);
+    txt.setAttribute('fill', color);
+    txt.setAttribute('font-family', 'Orbitron');
+    txt.setAttribute('font-size', '16');
+    txt.setAttribute('font-weight', 'bold');
+    txt.setAttribute('text-anchor', 'middle');
+    txt.textContent = i;
+    rpmLabels.appendChild(txt);
+  }
+  
+  // 3. RPM Arc Animation
+  const rpmArc = document.getElementById('rpmArc');
+  // Radius = 140, angle = 270 deg
+  const PATH_LEN = 2 * Math.PI * 140 * (270 / 360);
+  rpmArc.style.strokeDasharray = PATH_LEN;
+  rpmArc.style.strokeDashoffset = PATH_LEN;
+  rpmArc.style.transition = 'stroke-dashoffset 0.1s linear';
+
+  function updateGauge(rpm) {
+    if(rpm > MAX_RPM) rpm = MAX_RPM;
+    const ratio = rpm / MAX_RPM;
+    const offset = PATH_LEN - (ratio * PATH_LEN);
+    rpmArc.style.strokeDashoffset = offset;
+  }
+
+  // --- CHARTS LOGIC ---
+  const ectBars = document.getElementById('ectBars');
+  const numEct = 12;
+  for(let i=0; i<numEct; i++) {
+    const seg = document.createElement('div');
+    ectBars.appendChild(seg);
+  }
+  function updateEctChart(temp) {
+    const ratio = Math.min(Math.max((temp - 40) / 80, 0), 1);
+    const active = Math.round(ratio * numEct);
+    const segs = ectBars.children;
+    for(let i=0; i<numEct; i++) {
+      segs[numEct - 1 - i].className = '';
+      if(i < active) {
+        if(temp >= 110) segs[numEct - 1 - i].classList.add('alert');
+        else if (temp > 100) segs[numEct - 1 - i].classList.add('warn');
+        else segs[numEct - 1 - i].classList.add('active');
+      }
+    }
+  }
+
+  const tpsBars = document.getElementById('tpsBars');
+  const numTps = 16;
+  for(let i=0; i<numTps; i++) {
+    const seg = document.createElement('div');
+    seg.style.height = (12 + (i * 1.8)) + 'px';
+    tpsBars.appendChild(seg);
+  }
+  function updateTpsChart(tps) {
+    const active = Math.round((tps / 100) * numTps);
+    const segs = tpsBars.children;
+    for(let i=0; i<numTps; i++) {
+      if(i < active) segs[i].classList.add('active');
+      else segs[i].classList.remove('active');
+    }
+  }
+
+  const battBars = document.getElementById('battBars');
+  const numBatt = 24;
+  for(let i=0; i<numBatt; i++) {
+    const seg = document.createElement('div');
+    // Equalizer random heights
+    const h = [10,20,15,25,18,30,22,12,28,15,35,20,25,18,32,15,22,12,30,20,28,16,22,14][i];
+    seg.style.height = h + 'px';
+    battBars.appendChild(seg);
+  }
+  function updateBattChart(volt) {
+    const ratio = Math.min(Math.max((volt - 10) / 5, 0), 1);
+    const active = Math.round(ratio * numBatt);
+    const segs = battBars.children;
+    for(let i=0; i<numBatt; i++) {
+      if(i < active) segs[i].classList.add('active');
+      else segs[i].classList.remove('active');
+    }
+  }
+
+  // --- ECU EVENT ---
+  window.addEventListener('ecu_data', (e) => {
+    const data = e.detail;
+    
+    document.getElementById('speedVal').textContent = Math.round(data.speed);
+    document.getElementById('rpmBotVal').textContent = Math.round(data.rpm).toLocaleString();
+    updateGauge(data.rpm);
+    
+    // ECT
+    const ectEl = document.getElementById('ectVal');
+    ectEl.textContent = Math.round(data.ect);
+    updateEctChart(data.ect);
+    
+    // TPS
+    document.getElementById('tpsVal').textContent = Math.round(data.tps);
+    updateTpsChart(data.tps);
+    
+    // Battery
+    document.getElementById('battVal').textContent = data.battery.toFixed(1);
+    const battStatus = document.getElementById('battStatus');
+    if (data.battery > 14.8) { battStatus.textContent = 'HIGH'; battStatus.style.color = 'var(--red)'; } 
+    else if (data.battery < 11.5) { battStatus.textContent = 'LOW'; battStatus.style.color = 'var(--red)'; } 
+    else if (data.battery <= 12.0) { battStatus.textContent = 'WARN'; battStatus.style.color = 'var(--amber)'; } 
+    else { battStatus.textContent = 'GOOD'; battStatus.style.color = 'var(--green)'; }
+    updateBattChart(data.battery);
+    
+    // Trip
+    document.getElementById('tripVal').textContent = data.tripA.toFixed(1) + ' km';
+    // Diagnostics
+    let faults = 0;
+    const statEng = document.getElementById('statEng'); const iconEng = document.getElementById('iconEng');
+    if(data.rpm > 12000 || data.ect > 110) { statEng.textContent = 'FAULT'; statEng.className = 'diag-stat alert'; iconEng.className = 'diag-icon alert'; faults++; }
+    else { statEng.textContent = 'OK'; statEng.className = 'diag-stat'; iconEng.className = 'diag-icon'; }
+    
+    const statAbs = document.getElementById('statAbs'); const iconAbs = document.getElementById('iconAbs');
+    statAbs.textContent = 'OK'; statAbs.className = 'diag-stat'; iconAbs.className = 'diag-icon';
+    
+    const statFuel = document.getElementById('statFuel'); const iconFuel = document.getElementById('iconFuel');
+    statFuel.textContent = 'OK'; statFuel.className = 'diag-stat'; iconFuel.className = 'diag-icon';
+    
+    const statFault = document.getElementById('statFault'); const iconFault = document.getElementById('iconFault');
+    document.getElementById('dtcCount').textContent = faults;
+    if(faults > 0) {
+        statFault.textContent = faults + ' DETECTED'; statFault.className = 'diag-stat alert'; iconFault.className = 'diag-icon alert';
+        document.getElementById('dtcCount').style.color = 'var(--red)';
+    } else {
+        statFault.textContent = 'NONE'; statFault.className = 'diag-stat'; iconFault.className = 'diag-icon';
+        document.getElementById('dtcCount').style.color = 'var(--green)';
+    }
+
+    if (window.TripTracker && TripTracker.isRecording()) {
+      TripTracker.addECUData(Math.round(data.speed), data.rpm, data.ect, data.tps, data.battery);
+    }
+  });
+
+  // --- SPEED LIMIT EVENT ---
+  window.addEventListener('speed_limit_data', (e) => {
+    const limit = e.detail.limit;
+    const valEl = document.getElementById('speedLimitVal');
+    const signEl = document.getElementById('speedLimitSign');
+    if (valEl && signEl) {
+      if (limit > 0) {
+        valEl.textContent = limit;
+        signEl.style.opacity = '1';
+      } else {
+        valEl.textContent = '--';
+        signEl.style.opacity = '0.5';
+      }
+    }
+  });
+
+  window.addEventListener('speed_warning', (e) => {
+    const isWarn = e.detail.warning;
+    const signEl = document.getElementById('speedLimitSign');
+    const speedVal = document.getElementById('speedVal');
+    const hudWrapper = document.querySelector('.hud-wrapper');
+    if (isWarn) {
+        if(signEl) signEl.classList.add('flash-alert');
+        if(speedVal) speedVal.classList.add('speed-alert');
+        if(hudWrapper) hudWrapper.classList.add('alert-flash');
+    } else {
+        if(signEl) signEl.classList.remove('flash-alert');
+        if(speedVal) speedVal.classList.remove('speed-alert');
+        if(hudWrapper) hudWrapper.classList.remove('alert-flash');
+    }
+  });
+
+  // --- MUSIC CONTROLS ---
+  const musicFab = document.getElementById('musicFab');
+  const musicOverlay = document.getElementById('musicOverlay');
+
+  const mpTitle = document.getElementById('mpTitle');
+  const mpArtist = document.getElementById('mpArtist');
+  const mpArt = document.getElementById('mpArt');
+  const mpPlayPause = document.getElementById('mpPlayPause');
+
+  musicFab.addEventListener('click', () => { musicOverlay.classList.add('show'); });
+  musicOverlay.addEventListener('click', (e) => { if (e.target === musicOverlay) musicOverlay.classList.remove('show'); });
+
+  async function togglePlay() {
+    try {
+      const info = await Capacitor.Plugins.MediaControlPlugin.getPlayingInfo();
+      if(info.isPlaying) await Capacitor.Plugins.MediaControlPlugin.pause();
+      else await Capacitor.Plugins.MediaControlPlugin.play();
+      setTimeout(pollMusic,300);
+    } catch(e){}
+  }
+  mpPlayPause.addEventListener('click', togglePlay);
+
+  document.getElementById('mpPrev').addEventListener('click', async () => {
+    try{await Capacitor.Plugins.MediaControlPlugin.prev();}catch(e){}
+  });
+  document.getElementById('mpNext').addEventListener('click', async () => {
+    try{await Capacitor.Plugins.MediaControlPlugin.next();}catch(e){}
+  });
+
+  async function pollMusic(){
+    try{
+      if(!window.Capacitor||!Capacitor.Plugins.MediaControlPlugin) return;
+      const info=await Capacitor.Plugins.MediaControlPlugin.getPlayingInfo();
+      if(info.title){
+        mpTitle.textContent=info.title;
+        mpArtist.textContent=info.artist||'';
+        mpPlayPause.textContent=info.isPlaying?'⏸':'▶';
+
+        if(info.albumArt){
+          mpArt.src=info.albumArt;
+        }
+        musicFab.classList.remove('hidden');
+      }else{
+        musicFab.classList.add('hidden');
+      }
+    }catch(e){}
+  }
+  setInterval(pollMusic,2000);pollMusic();
+</script>
+</body>
+</html>

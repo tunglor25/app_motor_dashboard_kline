@@ -1,0 +1,866 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Honda AirBlade 125 - Genuine TFT Digital Cockpit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;600;700;800&family=Rajdhani:wght@600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --bg-void: #030509;
+    --honda-blue: #1890ff;
+    --honda-cyan: #00e5ff;
+    --honda-cyan-glow: rgba(0, 229, 255, 0.45);
+    --honda-red: #ff334b;
+    --honda-green: #00e676;
+    --honda-amber: #ffab00;
+    --text-dim: #5c6b84;
+    --card-surface: #0a0f18;
+    --border-subtle: rgba(255, 255, 255, 0.08);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+
+  body {
+    background: #000;
+    color: #fff;
+    font-family: 'Chakra Petch', sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* FULL-BLEED TFT CLUSTER FRAME */
+  #dash-frame {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    background: radial-gradient(circle at 50% 45%, #08111e 0%, #03060a 80%, #000 100%);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 2.2vh 3.5vw 2vh;
+    box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.95);
+  }
+
+  /* ================= 1. TOP HEADER & HONDA BADGE ================= */
+  .top-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    z-index: 10;
+  }
+
+  .indicator-group {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+
+  .ind-icon {
+    font-size: 19px;
+    color: rgba(255, 255, 255, 0.15);
+    transition: all 0.15s ease;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ind-icon.idling.on {
+    color: var(--honda-green);
+    text-shadow: 0 0 14px var(--honda-green);
+  }
+  .ind-icon.turn.on {
+    color: var(--honda-amber);
+    text-shadow: 0 0 14px var(--honda-amber);
+  }
+  .ind-icon.beam.on {
+    color: #2979ff;
+    text-shadow: 0 0 14px #2979ff;
+  }
+  .ind-icon.mil.on {
+    color: var(--honda-amber);
+    text-shadow: 0 0 14px var(--honda-amber);
+  }
+
+  .honda-wing-badge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .wing-svg {
+    width: 38px;
+    height: 22px;
+    fill: #a6b5cc;
+    filter: drop-shadow(0 0 6px rgba(166, 181, 204, 0.4));
+  }
+  .honda-text {
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 3px;
+    color: #a6b5cc;
+  }
+
+  /* ================= 2. MAIN COCKPIT BODY ================= */
+  .cockpit-body {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    flex: 1;
+    margin: 1vh 0;
+  }
+
+  /* LEFT GAUGE: ENGINE COOLANT TEMP (ECT) */
+  .side-gauge {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    width: 14%;
+    max-width: 140px;
+    z-index: 5;
+  }
+  .gauge-label-top {
+    font-size: 13px;
+    font-weight: 800;
+    color: #e2e8f0;
+    margin-bottom: 6px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .gauge-track {
+    width: 28px;
+    height: 180px;
+    background: rgba(0, 0, 0, 0.6);
+    border: 1px solid var(--border-subtle);
+    border-radius: 4px;
+    display: flex;
+    flex-direction: column-reverse;
+    padding: 3px;
+    gap: 4px;
+  }
+  .gauge-seg {
+    flex: 1;
+    background: #111a28;
+    border-radius: 2px;
+    transition: background 0.15s, box-shadow 0.15s;
+  }
+  .gauge-seg.lit {
+    background: var(--honda-blue);
+    box-shadow: 0 0 8px var(--honda-blue);
+  }
+  .gauge-seg.lit.high {
+    background: var(--honda-red);
+    box-shadow: 0 0 10px var(--honda-red);
+  }
+  .gauge-footer {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    margin-top: 8px;
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--text-dim);
+  }
+  .gauge-numeric {
+    font-size: 15px;
+    font-weight: 800;
+    color: #fff;
+    margin-top: 4px;
+  }
+
+  /* CENTER GAUGE: TACHOMETER ARC & SPEED DISPLAY */
+  .center-cluster {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    flex: 1;
+    height: 100%;
+    max-width: 760px;
+  }
+
+  canvas#tachCanvas {
+    position: absolute;
+    width: 100%;
+    height: 100%;
+    max-height: 480px;
+    pointer-events: none;
+    z-index: 1;
+  }
+
+  .speed-hero-wrap {
+    position: relative;
+    z-index: 3;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    transform: translateY(12px);
+  }
+
+  /* INNER STATUS ROW (IDLING STOP & READY BADGE) */
+  .scooter-status-row {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin-bottom: 2px;
+  }
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    padding: 2px 10px;
+    border-radius: 12px;
+    background: rgba(255, 255, 255, 0.06);
+    color: var(--text-dim);
+  }
+  .status-pill.ready.on {
+    background: rgba(0, 230, 118, 0.15);
+    color: var(--honda-green);
+    border: 1px solid var(--honda-green);
+    box-shadow: 0 0 10px rgba(0, 230, 118, 0.3);
+  }
+
+  /* HUGE HONDA DIGITAL SPEEDOMETER */
+  .speed-number {
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: clamp(86px, 14vw, 160px);
+    font-weight: 800;
+    line-height: 0.85;
+    color: #ffffff;
+    letter-spacing: -3px;
+    text-shadow: 
+      0 0 25px rgba(0, 229, 255, 0.45),
+      0 0 50px rgba(0, 229, 255, 0.2);
+  }
+  .speed-unit {
+    font-size: clamp(14px, 1.8vw, 22px);
+    font-weight: 800;
+    color: var(--honda-cyan);
+    letter-spacing: 4px;
+    margin-top: 4px;
+    text-shadow: 0 0 8px var(--honda-cyan);
+  }
+
+  .rpm-live-readout {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 15px;
+    font-weight: 700;
+    color: #a0aec0;
+    letter-spacing: 2px;
+    margin-top: 6px;
+  }
+  .rpm-live-readout b {
+    color: #fff;
+  }
+
+  /* RIGHT GAUGE: FUEL TANK LEVEL */
+  .gauge-track.fuel .gauge-seg.lit {
+    background: var(--honda-cyan);
+    box-shadow: 0 0 8px var(--honda-cyan);
+  }
+  .gauge-track.fuel .gauge-seg.lit.reserve {
+    background: var(--honda-amber);
+    box-shadow: 0 0 10px var(--honda-amber);
+  }
+
+  /* ================= 3. BOTTOM INFORMATION DOCK ================= */
+  .bottom-info-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding-top: 1.5vh;
+    border-top: 1px solid var(--border-subtle);
+    font-size: clamp(12px, 1.4vw, 17px);
+    font-weight: 700;
+    color: var(--text-dim);
+    z-index: 10;
+  }
+  .bottom-info-strip b {
+    color: #ffffff;
+    margin-left: 6px;
+    letter-spacing: 1px;
+  }
+
+  .clock-display {
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: clamp(16px, 2vw, 24px);
+    font-weight: 800;
+    color: #fff;
+    letter-spacing: 2px;
+    background: rgba(255, 255, 255, 0.05);
+    padding: 3px 18px;
+    border-radius: 4px;
+    border: 1px solid var(--border-subtle);
+  }
+
+  .bottom-col {
+    display: flex;
+    gap: 2.5vw;
+  }
+
+  /* FLOATING GEAR EXPANDABLE MENU */
+  .menu-toggle-btn {
+    position: absolute;
+    bottom: 14px;
+    right: 14px;
+    width: 32px;
+    height: 32px;
+    border-radius: 50%;
+    background: rgba(10, 18, 30, 0.7);
+    border: 1px solid var(--border-subtle);
+    color: var(--text-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 16px;
+    cursor: pointer;
+    z-index: 40;
+    transition: all 0.2s;
+  }
+  .menu-toggle-btn:hover {
+    color: var(--honda-cyan);
+    border-color: var(--honda-cyan);
+    box-shadow: 0 0 10px rgba(0, 229, 255, 0.3);
+  }
+
+  .control-dock {
+    position: absolute;
+    bottom: 54px;
+    right: 14px;
+    display: none;
+    flex-direction: column;
+    gap: 6px;
+    background: rgba(8, 14, 24, 0.95);
+    padding: 8px 10px;
+    border-radius: 8px;
+    border: 1px solid rgba(0, 229, 255, 0.25);
+    backdrop-filter: blur(12px);
+    z-index: 40;
+    box-shadow: 0 4px 20px rgba(0, 0, 0, 0.8);
+  }
+  .control-dock.open {
+    display: flex;
+  }
+  .dock-btn {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(0, 229, 255, 0.3);
+    color: var(--honda-cyan);
+    font-family: 'Chakra Petch', sans-serif;
+    font-size: 12px;
+    font-weight: 700;
+    padding: 6px 12px;
+    border-radius: 4px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: all 0.15s;
+    text-align: left;
+  }
+  .dock-btn:hover, .dock-btn.on {
+    background: var(--honda-cyan);
+    color: #000;
+    box-shadow: 0 0 10px var(--honda-cyan);
+  }
+</style>
+</head>
+<body>
+
+<div id="dash-frame">
+  <!-- 1. TOP HEADER & HONDA WING EMBLEM -->
+  <div class="top-header">
+    <!-- LEFT INDICATORS: IDLING STOP (A) + LEFT TURN -->
+    <div class="indicator-group">
+      <div class="ind-icon idling on" id="indIdling" title="Idling Stop">Ⓐ</div>
+      <div class="ind-icon turn" id="indTurnLeft" title="Xi-nhan trái">⇦</div>
+      <div class="ind-icon" style="font-size:12px; font-weight:800; color:var(--honda-green);" id="sideStandBadge">SIDE STAND OK</div>
+    </div>
+
+    <!-- CENTER HONDA WING LOGO -->
+    <div class="honda-wing-badge">
+      <svg class="wing-svg" viewBox="0 0 48 28">
+        <!-- Honda Wing Emblem Silhouette -->
+        <path d="M4 22 C 16 22, 28 14, 44 2 C 34 8, 22 14, 6 16 Z M8 25 C 18 25, 29 18, 42 7 C 32 13, 20 18, 8 20 Z M12 28 C 22 28, 32 22, 40 12 C 30 17, 20 22, 12 24 Z" />
+      </svg>
+      <span class="honda-text">HONDA</span>
+    </div>
+
+    <!-- RIGHT INDICATORS: RIGHT TURN + HIGH BEAM + ENGINE CHECK -->
+    <div class="indicator-group">
+      <div class="ind-icon turn" id="indTurnRight" title="Xi-nhan phải">⇨</div>
+      <div class="ind-icon beam" id="indBeam" title="Đèn pha">≡D</div>
+      <div class="ind-icon mil" id="indMIL" title="Check Engine / Báo lỗi FI">⚠️ FI</div>
+    </div>
+  </div>
+
+  <!-- 2. MAIN COCKPIT: TACHOMETER, SPEED, TEMP & FUEL -->
+  <div class="cockpit-body">
+    <!-- LEFT: COOLANT TEMPERATURE GAUGE -->
+    <div class="side-gauge">
+      <div class="gauge-label-top">
+        <span>🌡️</span>
+        <span>ECT</span>
+      </div>
+      <div class="gauge-track" id="tempTrack">
+        <div class="gauge-seg lit high"></div>
+        <div class="gauge-seg lit"></div>
+        <div class="gauge-seg lit"></div>
+        <div class="gauge-seg lit"></div>
+        <div class="gauge-seg lit"></div>
+        <div class="gauge-seg"></div>
+        <div class="gauge-seg"></div>
+        <div class="gauge-seg"></div>
+      </div>
+      <div class="gauge-footer">
+        <span>C</span>
+        <span>H</span>
+      </div>
+      <div class="gauge-numeric" id="ectVal">85°C</div>
+    </div>
+
+    <!-- CENTER: TACHOMETER DIAL & SPEED DISPLAY -->
+    <div class="center-cluster">
+      <canvas id="tachCanvas" width="760" height="480"></canvas>
+
+      <div class="speed-hero-wrap">
+        <!-- STATUS PILL (READY / CVT DRIVE) -->
+        <div class="scooter-status-row">
+          <div class="status-pill ready on" id="pillReady">● READY</div>
+          <div class="status-pill" id="pillCVT">CVT DRIVE</div>
+        </div>
+
+        <!-- SPEED VALUE -->
+        <div class="speed-number" id="speedNum">0</div>
+        <div class="speed-unit">km/h</div>
+
+        <!-- LIVE ENGINE RPM -->
+        <div class="rpm-live-readout">
+          TACHO: <b id="rpmNum">1450</b> RPM
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT: FUEL TANK LEVEL GAUGE -->
+    <div class="side-gauge">
+      <div class="gauge-label-top">
+        <span>⛽</span>
+        <span>FUEL</span>
+      </div>
+      <div class="gauge-track fuel" id="fuelTrack">
+        <div class="gauge-seg lit"></div>
+        <div class="gauge-seg lit"></div>
+        <div class="gauge-seg lit"></div>
+        <div class="gauge-seg lit"></div>
+        <div class="gauge-seg lit"></div>
+        <div class="gauge-seg lit reserve"></div>
+        <div class="gauge-seg"></div>
+        <div class="gauge-seg"></div>
+      </div>
+      <div class="gauge-footer">
+        <span>E</span>
+        <span>F</span>
+      </div>
+      <div class="gauge-numeric" id="fuelVal">75%</div>
+    </div>
+  </div>
+
+  <!-- 3. BOTTOM DATA STRIP: ODO, LIVE CLOCK, BATTERY, TRIP -->
+  <div class="bottom-info-strip">
+    <div class="bottom-col">
+      <span>TOTAL ODO: <b id="odoVal">12,560 km</b></span>
+      <span>TRIP A: <b id="tripVal">78.3 km</b></span>
+    </div>
+
+    <div class="clock-display" id="clockDisplay">14:36</div>
+
+    <div class="bottom-col">
+      <span>BATTERY: <b id="voltVal">13.8 V</b></span>
+      <span>INTAKE IAT: <b id="iatVal">32°C</b></span>
+    </div>
+  </div>
+
+  <!-- 4. FLOATING EXPANDABLE CONTROLS -->
+  <div class="menu-toggle-btn" id="menuToggle" title="Cài đặt & Kết nối">⚙️</div>
+  <div class="control-dock" id="controlDock">
+    <button class="dock-btn on" id="btnDemo">CHẾ ĐỘ DEMO</button>
+    <button class="dock-btn" id="btnBLE">KẾT NỐI BLE</button>
+    <button class="dock-btn" id="btnSound">ÂM THANH [BẬT]</button>
+    <button class="dock-btn" id="btnSettings" onclick="location.href='settings.html'">CÀI ĐẶT</button>
+    <button class="dock-btn" id="btnFull">TOÀN MÀN HÌNH</button>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  //  1. HONDA TACHOMETER CANVAS ARC (0 - 10,000 RPM)
+  // ============================================================
+  const canvas = document.getElementById('tachCanvas');
+  const ctx = canvas.getContext('2d');
+  let cW, cH, cx, cy, radius;
+
+  function resizeTach() {
+    cW = canvas.width = canvas.parentElement.clientWidth;
+    cH = canvas.height = canvas.parentElement.clientHeight;
+    cx = cW / 2;
+    cy = cH * 0.64;
+    radius = Math.min(cW * 0.38, cH * 0.54);
+  }
+  window.addEventListener('resize', resizeTach);
+  resizeTach();
+
+  let curRPM = 1450, tgtRPM = 1450;
+  let curSpd = 0, tgtSpd = 0;
+  const MAX_RPM = 10000;
+  const REDLINE_RPM = 8000;
+
+  // Arch sweep angles: from 144 deg (bottom-left) to 396 deg (bottom-right)
+  const startAngle = Math.PI * 0.80;
+  const endAngle = Math.PI * 2.20;
+
+  function drawTach(rpm) {
+    ctx.clearRect(0, 0, cW, cH);
+
+    // 1. Inner Decorative Dotted Ring
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([4, 8]);
+    ctx.strokeStyle = 'rgba(0, 229, 255, 0.22)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius - 18, startAngle, endAngle);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 2. Background Arc Track
+    ctx.lineWidth = 14;
+    ctx.lineCap = 'round';
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.beginPath();
+    ctx.arc(cx, cy, radius, startAngle, endAngle);
+    ctx.stroke();
+
+    // 3. Active RPM Sweep Arc
+    const ratio = Math.min(Math.max(rpm / MAX_RPM, 0), 1);
+    const activeAngle = startAngle + (endAngle - startAngle) * ratio;
+
+    if (ratio > 0.01) {
+      // Normal Zone (0 to 8000 RPM)
+      const normalEndRatio = REDLINE_RPM / MAX_RPM;
+      const normalEndAngle = startAngle + (endAngle - startAngle) * Math.min(ratio, normalEndRatio);
+
+      const grad = ctx.createLinearGradient(cx - radius, cy, cx + radius, cy);
+      grad.addColorStop(0, '#0091ea');
+      grad.addColorStop(1, '#00e5ff');
+
+      ctx.lineWidth = 14;
+      ctx.strokeStyle = grad;
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = 'rgba(0, 229, 255, 0.6)';
+      ctx.beginPath();
+      ctx.arc(cx, cy, radius, startAngle, normalEndAngle);
+      ctx.stroke();
+      ctx.shadowBlur = 0;
+
+      // Redline Zone (> 8000 RPM)
+      if (ratio > normalEndRatio) {
+        ctx.strokeStyle = '#ff334b';
+        ctx.shadowBlur = 18;
+        ctx.shadowColor = '#ff334b';
+        ctx.beginPath();
+        ctx.arc(cx, cy, radius, normalEndAngle, activeAngle);
+        ctx.stroke();
+        ctx.shadowBlur = 0;
+      }
+
+      // Needle Light Pip
+      const nx = cx + Math.cos(activeAngle) * radius;
+      const ny = cy + Math.sin(activeAngle) * radius;
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowBlur = 12;
+      ctx.shadowColor = '#ffffff';
+      ctx.beginPath();
+      ctx.arc(nx, ny, 7, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.shadowBlur = 0;
+    }
+
+    // 4. Number Ticks: 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10
+    ctx.font = '700 clamp(12px, 1.4vw, 17px) "Chakra Petch", sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+
+    for (let i = 0; i <= MAX_RPM; i += 1000) {
+      const a = startAngle + (endAngle - startAngle) * (i / MAX_RPM);
+      const isRed = i >= REDLINE_RPM;
+
+      // Tick notch
+      const tickOuter = radius + 6;
+      const tickInner = radius + (i % 2000 === 0 ? 14 : 10);
+      ctx.strokeStyle = isRed ? '#ff334b' : 'rgba(255, 255, 255, 0.35)';
+      ctx.lineWidth = i % 2000 === 0 ? 2.5 : 1.5;
+      ctx.beginPath();
+      ctx.moveTo(cx + Math.cos(a) * tickOuter, cy + Math.sin(a) * tickOuter);
+      ctx.lineTo(cx + Math.cos(a) * tickInner, cy + Math.sin(a) * tickInner);
+      ctx.stroke();
+
+      // Number text placed neatly outside the ticks
+      const tx = cx + Math.cos(a) * (radius + 28);
+      const ty = cy + Math.sin(a) * (radius + 28);
+      ctx.fillStyle = isRed ? '#ff334b' : '#ffffff';
+      if (isRed) {
+        ctx.shadowBlur = 8;
+        ctx.shadowColor = '#ff334b';
+      }
+      ctx.fillText(i / 1000, tx, ty);
+      ctx.shadowBlur = 0;
+    }
+  }
+
+  // ============================================================
+  //  2. REAL-TIME CLOCK (HOURS : MINUTES)
+  // ============================================================
+  const clockElem = document.getElementById('clockDisplay');
+  function updateClock() {
+    const now = new Date();
+    const h = String(now.getHours()).padStart(2, '0');
+    const m = String(now.getMinutes()).padStart(2, '0');
+    clockElem.textContent = `${h}:${m}`;
+  }
+  setInterval(updateClock, 1000);
+  updateClock();
+
+  // ============================================================
+  //  3. WEB AUDIO SYNTHESIZER (SCOOTER 4-STROKE ENGINE PURR)
+  // ============================================================
+  let audioCtx = null, osc = null, filter = null, gainNode = null;
+  let soundOn = true;
+
+  function initAudio() {
+    if (audioCtx) return;
+    try {
+      const Audio = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new Audio();
+      osc = audioCtx.createOscillator();
+      osc.type = 'triangle'; // Smoother scooter engine sound
+
+      filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.value = 260;
+
+      gainNode = audioCtx.createGain();
+      gainNode.gain.value = 0.035;
+
+      osc.connect(filter);
+      filter.connect(gainNode);
+      gainNode.connect(audioCtx.destination);
+      osc.start();
+    } catch(e) {}
+  }
+
+  function updateAudioRPM(rpm) {
+    if (!audioCtx || !soundOn || !osc) return;
+    const freq = 35 + (rpm / MAX_RPM) * 160;
+    osc.frequency.setTargetAtTime(freq, audioCtx.currentTime, 0.05);
+    filter.frequency.setTargetAtTime(220 + (rpm / MAX_RPM) * 800, audioCtx.currentTime, 0.05);
+  }
+
+  const btnSound = document.getElementById('btnSound');
+  btnSound.addEventListener('click', () => {
+    initAudio();
+    soundOn = !soundOn;
+    btnSound.textContent = soundOn ? "ÂM THANH [BẬT]" : "ÂM THANH [TẮT]";
+    btnSound.classList.toggle('on', soundOn);
+    if (gainNode) gainNode.gain.setTargetAtTime(soundOn ? 0.035 : 0, audioCtx.currentTime, 0.05);
+  });
+
+  // ============================================================
+  //  4. MAIN ANIMATION & RENDERING LOOP
+  // ============================================================
+  const speedElem = document.getElementById('speedNum');
+  const rpmElem = document.getElementById('rpmNum');
+  const indIdling = document.getElementById('indIdling');
+
+  function mainLoop() {
+    curRPM += (tgtRPM - curRPM) * 0.16;
+    curSpd += (tgtSpd - curSpd) * 0.12;
+
+    drawTach(curRPM);
+    updateAudioRPM(curRPM);
+
+    speedElem.textContent = Math.round(curSpd);
+    rpmElem.textContent = Math.round(curRPM);
+
+    // Idling Stop feature: Turns on when stopped (speed = 0) and idling
+    if (curSpd < 2 && curRPM < 2000) {
+      indIdling.classList.add('on');
+    } else {
+      indIdling.classList.remove('on');
+    }
+
+    requestAnimationFrame(mainLoop);
+  }
+  mainLoop();
+
+  // ============================================================
+  //  5. SCOOTER DEMO SIMULATOR (CVT ACCELERATION PATTERN)
+  // ============================================================
+  let isDemo = true;
+  let phase = 0;
+
+  function runDemo() {
+    if (!isDemo) return;
+    phase += 0.045;
+    const wave = Math.sin(phase);
+
+    if (wave > 0) {
+      // Scooter CVT characteristic: rapid rise to powerband (~6500-7500 RPM)
+      tgtRPM = 2200 + Math.pow(wave, 0.8) * 5800;
+      tgtSpd = Math.pow(wave, 1.2) * 88;
+    } else {
+      // Idle at stop light (1450 RPM)
+      tgtRPM = 1450 + Math.random() * 60;
+      tgtSpd = 0;
+    }
+    setTimeout(runDemo, 45);
+  }
+  runDemo();
+
+  document.getElementById('btnDemo').addEventListener('click', () => {
+    initAudio();
+    isDemo = !isDemo;
+    document.getElementById('btnDemo').classList.toggle('on', isDemo);
+    if (!isDemo) {
+      tgtRPM = 1450;
+      tgtSpd = 0;
+    }
+  });
+
+  // ============================================================
+  //  6. WEB BLUETOOTH & CAPACITOR AIRBLADE ECU HOOKS
+  // ============================================================
+  const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+  const CHAR_UUID_TELEMETRY = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+  const btnBLE = document.getElementById('btnBLE');
+
+  btnBLE.addEventListener('click', async () => {
+    initAudio();
+    if (!navigator.bluetooth) {
+      alert("Vui lòng mở trang web này bằng Google Chrome trên PC hoặc Android!");
+      return;
+    }
+
+    try {
+      btnBLE.textContent = "TÌM XE...";
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ name: 'Honda_AB2025_Dash' }],
+        optionalServices: [SERVICE_UUID]
+      });
+
+      btnBLE.textContent = "KẾT NỐI...";
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      const charTelem = await service.getCharacteristic(CHAR_UUID_TELEMETRY);
+
+      await charTelem.startNotifications();
+      isDemo = false;
+      document.getElementById('btnDemo').classList.remove('on');
+      btnBLE.classList.add('on');
+      btnBLE.textContent = "ĐÃ KẾT NỐI XE";
+
+      charTelem.addEventListener('characteristicvaluechanged', (e) => {
+        const view = e.target.value;
+        if (view.byteLength < 12) return;
+
+        tgtRPM = (view.getUint8(0) << 8) | view.getUint8(1);
+        tgtSpd = view.getUint8(2);
+        const ect = view.getInt8(3);
+        const volt = ((view.getUint8(5) << 8) | view.getUint8(6)) / 100.0;
+        const iat = view.getUint8(7);
+        const flags = view.getUint8(10);
+
+        document.getElementById('ectVal').textContent = ect + '°C';
+        document.getElementById('voltVal').textContent = volt.toFixed(1) + ' V';
+        document.getElementById('iatVal').textContent = iat + '°C';
+
+        // Check Engine MIL flag
+        const dtcPresent = (flags & 0x02) !== 0;
+        document.getElementById('indMIL').classList.toggle('on', dtcPresent);
+      });
+
+      device.addEventListener('gattserverdisconnected', () => {
+        btnBLE.classList.remove('on');
+        btnBLE.textContent = "MẤT KẾT NỐI";
+      });
+
+    } catch (err) {
+      console.error(err);
+      btnBLE.textContent = "LỖI KẾT NỐI";
+      setTimeout(() => btnBLE.textContent = "KẾT NỐI BLE", 2000);
+    }
+  });
+
+  // MENU TOGGLE
+  const menuToggle = document.getElementById('menuToggle');
+  const controlDock = document.getElementById('controlDock');
+  menuToggle.addEventListener('click', (e) => {
+    e.stopPropagation();
+    controlDock.classList.toggle('open');
+  });
+  window.addEventListener('click', () => {
+    controlDock.classList.remove('open');
+  });
+  controlDock.addEventListener('click', (e) => {
+    e.stopPropagation();
+  });
+
+  // FULLSCREEN TOGGLE
+  document.getElementById('btnFull').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+</script>
+
+<!-- CAPACITOR & ECU DATA ENGINE HOOKS -->
+<script src="js/data_engine.js"></script>
+<script src="js/ble_manager.js"></script>
+<script>
+  window.addEventListener('ecu_data', (e) => {
+    const data = e.detail;
+    if (!data) return;
+    tgtRPM = data.rpm || 0;
+    tgtSpd = data.speed || 0;
+    if (data.ect !== undefined) document.getElementById('ectVal').textContent = Math.round(data.ect) + '°C';
+    if (data.battery !== undefined) document.getElementById('voltVal').textContent = Number(data.battery).toFixed(1) + ' V';
+    if (data.iat !== undefined) document.getElementById('iatVal').textContent = Math.round(data.iat) + '°C';
+  });
+
+  if (window.Capacitor && window.BLEManager) {
+    btnBLE.addEventListener('click', () => {
+      BLEManager.connect();
+    });
+  }
+</script>
+</body>
+</html>

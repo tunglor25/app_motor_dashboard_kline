@@ -1,0 +1,1819 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Honda AirBlade 125 eSP+ // Full Motorcycle Cockpit HUD</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:ital,wght@0,700;0,800;0,900;1,800;1,900&family=Rajdhani:wght@600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+
+<style>
+  :root {
+    --cyan: #00f3ff;
+    --cyan-dim: rgba(0, 243, 255, 0.25);
+    --cyan-glow: rgba(0, 243, 255, 0.95);
+    --magenta: #ff007f;
+    --magenta-dim: rgba(255, 0, 127, 0.25);
+    --magenta-glow: rgba(255, 0, 127, 0.95);
+    --lime: #39ff14;
+    --lime-glow: rgba(57, 255, 20, 0.9);
+    --amber: #ffb703;
+    --red: #ff1e27;
+    --dark-bg: #030208;
+    --hud-glass: rgba(5, 10, 22, 0.84);
+    --hud-border: rgba(0, 243, 255, 0.45);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100vw;
+    height: 100vh;
+    background: #000000;
+    color: #ffffff;
+    font-family: 'Rajdhani', sans-serif;
+    overflow: hidden;
+    position: fixed;
+    top: 0;
+    left: 0;
+  }
+
+  /* ================= 16:9 VIEWPORT STAGE ================= */
+  #viewport-wrapper {
+    position: relative;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: #000000;
+  }
+
+  #cockpit-stage {
+    position: relative;
+    aspect-ratio: 16 / 9;
+    width: min(100vw, calc(100vh * 16 / 9));
+    height: min(100vh, calc(100vw * 9 / 16));
+    background-image: url('img/cyber_city_bg.jpg');
+    background-size: cover;
+    background-position: center bottom;
+    background-repeat: no-repeat;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(0, 243, 255, 0.25);
+  }
+
+  /* ATMOSPHERIC RADIAL VIGNETTE */
+  .hud-vignette {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 5;
+    background: radial-gradient(ellipse at center, rgba(3, 2, 8, 0.15) 30%, rgba(2, 1, 6, 0.65) 75%, rgba(0, 0, 0, 0.9) 100%);
+  }
+
+  .hud-scanlines {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 6;
+    background: repeating-linear-gradient(
+      0deg,
+      rgba(0, 0, 0, 0.12) 0px,
+      rgba(0, 0, 0, 0.12) 1px,
+      transparent 1px,
+      transparent 3px
+    );
+    opacity: 0.6;
+  }
+
+  /* DYNAMIC HIGHWAY SPEED STREAKS (CANVAS) */
+  #highwayFxCanvas {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 52%;
+    pointer-events: none;
+    z-index: 8;
+  }
+
+  /* ================= TOP FLOATING CONTROL BAR ================= */
+  .top-ctrl-bar {
+    position: absolute;
+    top: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    z-index: 70;
+    background: rgba(4, 9, 20, 0.9);
+    border: 1px solid var(--hud-border);
+    border-radius: 20px;
+    padding: 3px 12px;
+    backdrop-filter: blur(10px);
+    box-shadow: 0 0 20px rgba(0, 243, 255, 0.3), inset 0 0 10px rgba(0, 243, 255, 0.15);
+  }
+
+  .status-badge {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 11px;
+    color: var(--cyan);
+    letter-spacing: 1px;
+    padding: 0 4px;
+  }
+  .status-dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ff3366;
+    box-shadow: 0 0 8px #ff3366;
+    transition: all 0.3s;
+  }
+  .status-dot.connected {
+    background: var(--lime);
+    box-shadow: 0 0 10px var(--lime);
+  }
+
+  .ctrl-btn {
+    background: rgba(0, 243, 255, 0.08);
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    border-radius: 12px;
+    color: #fff;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.8px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ctrl-btn:hover {
+    background: rgba(0, 243, 255, 0.25);
+    border-color: var(--cyan);
+    box-shadow: 0 0 10px var(--cyan);
+  }
+  .ctrl-btn.active {
+    background: var(--magenta);
+    border-color: var(--magenta);
+    box-shadow: 0 0 14px var(--magenta);
+  }
+  .ctrl-btn.gas-btn {
+    background: linear-gradient(135deg, rgba(0, 243, 255, 0.25), rgba(255, 0, 127, 0.25));
+    border-color: var(--cyan);
+    color: var(--cyan);
+  }
+  .ctrl-btn.gas-btn:active, .ctrl-btn.gas-btn.held {
+    background: linear-gradient(135deg, #00f3ff, #ff007f);
+    color: #000;
+    box-shadow: 0 0 18px var(--cyan-glow);
+    transform: scale(0.96);
+  }
+  .ctrl-btn.stand-btn {
+    border-color: var(--lime);
+    color: var(--lime);
+  }
+  .ctrl-btn.stand-btn.down {
+    background: var(--red);
+    border-color: var(--red);
+    color: #fff;
+    box-shadow: 0 0 12px var(--red);
+    animation: kickstandBlink 0.6s infinite alternate;
+  }
+
+  /* ================= TOP CENTER: KICKSTAND DANGER ALERT BANNER ================= */
+  .kickstand-alert-banner {
+    position: absolute;
+    top: 50px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(255, 30, 39, 0.88);
+    border: 2px solid #ffffff;
+    border-radius: 6px;
+    padding: 6px 18px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(12px, 1.4vw, 17px);
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 2px;
+    text-shadow: 0 0 12px rgba(0, 0, 0, 0.8);
+    box-shadow: 0 0 35px rgba(255, 30, 39, 0.9), inset 0 0 15px rgba(255, 255, 255, 0.4);
+    z-index: 65;
+    display: none;
+    animation: kickstandBlink 0.6s infinite alternate;
+  }
+  @keyframes kickstandBlink {
+    0% { filter: brightness(0.9); transform: translateX(-50%) scale(0.98); }
+    100% { filter: brightness(1.25); transform: translateX(-50%) scale(1.02); }
+  }
+
+  /* ================= TOP CENTER: GIANT SPEED VISOR ARCH ================= */
+  .top-speed-visor {
+    position: absolute;
+    top: 2.5%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 660px;
+    max-width: 62vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 20;
+    pointer-events: none;
+  }
+
+  #speedArcSvg {
+    width: 100%;
+    height: auto;
+    filter: drop-shadow(0 0 16px rgba(0, 243, 255, 0.5));
+  }
+
+  .speed-digits-container {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1;
+  }
+
+  .speed-digits-hero {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(60px, 7.2vw, 98px);
+    font-weight: 900;
+    font-style: italic;
+    letter-spacing: -3px;
+    background: linear-gradient(180deg, #ffffff 10%, #00f3ff 60%, #ff007f 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 16px var(--cyan-glow)) drop-shadow(0 0 32px rgba(255, 0, 127, 0.6));
+    transition: transform 0.05s ease;
+  }
+  .speed-digits-hero.rumble {
+    animation: speedRumble 0.05s infinite alternate;
+  }
+  @keyframes speedRumble {
+    0% { transform: translate(-1.5px, 0.8px) skewX(-2deg); }
+    100% { transform: translate(1.5px, -0.8px) skewX(1deg); }
+  }
+
+  .speed-unit-hero {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(11px, 1.2vw, 16px);
+    font-weight: 900;
+    letter-spacing: 7px;
+    color: var(--cyan);
+    text-shadow: 0 0 12px var(--cyan);
+    margin-top: 2px;
+  }
+
+  /* ================= CENTER: HOLOGRAPHIC HONDA AIRBLADE SCOOTER ================= */
+  .holo-scooter-anchor {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 530px;
+    max-width: 45vw;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    z-index: 15;
+    pointer-events: none;
+  }
+
+  .holo-scooter-frame {
+    position: relative;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .holo-scooter-img {
+    width: 100%;
+    height: auto;
+    object-fit: contain;
+    filter: drop-shadow(0 0 14px rgba(0, 243, 255, 0.8)) drop-shadow(0 0 30px rgba(255, 0, 127, 0.45));
+    animation: holoHover 3.5s ease-in-out infinite alternate;
+    transform-origin: center 85%;
+    transition: transform 0.12s ease-out;
+  }
+  @keyframes holoHover {
+    0% { transform: translateY(0px) scale(1); }
+    50% { transform: translateY(-7px) scale(1.01); }
+    100% { transform: translateY(3px) scale(0.995); }
+  }
+
+  /* HOLOGRAPHIC KICKSTAND BEAM WHEN SIDE STAND IS DOWN */
+  .holo-kickstand-beam {
+    position: absolute;
+    left: 45%;
+    bottom: 8%;
+    width: 4px;
+    height: 48px;
+    background: linear-gradient(180deg, var(--red), transparent);
+    box-shadow: 0 0 15px var(--red), 0 0 25px var(--red);
+    transform-origin: top center;
+    transform: rotate(26deg);
+    display: none;
+    z-index: 18;
+  }
+  .holo-kickstand-foot {
+    position: absolute;
+    bottom: 0;
+    left: -8px;
+    width: 20px;
+    height: 4px;
+    background: #ffffff;
+    box-shadow: 0 0 10px var(--red);
+    border-radius: 2px;
+  }
+
+  /* OSCILLATING LASER SCANNER BEAM */
+  .holo-laser-beam {
+    position: absolute;
+    left: 2%;
+    right: 2%;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, var(--lime), var(--cyan), transparent);
+    box-shadow: 0 0 12px var(--lime), 0 0 20px var(--cyan);
+    animation: scanBeamAnim 2.6s ease-in-out infinite alternate;
+    z-index: 16;
+  }
+  @keyframes scanBeamAnim {
+    0% { top: 10%; opacity: 0.15; }
+    50% { opacity: 1; }
+    100% { top: 88%; opacity: 0.15; }
+  }
+
+  /* HUD CORNER TAGS */
+  .holo-tag-left {
+    position: absolute;
+    left: -80px;
+    top: 28%;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(9px, 0.9vw, 12px);
+    font-weight: 700;
+    color: var(--cyan);
+    text-shadow: 0 0 8px var(--cyan);
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    border-left: 2px solid var(--cyan);
+    border-top: 1px solid rgba(0, 243, 255, 0.3);
+    padding: 4px 8px;
+    background: rgba(4, 9, 20, 0.65);
+    backdrop-filter: blur(4px);
+    border-radius: 0 4px 4px 0;
+  }
+  .holo-tag-left .model-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(10px, 1.0vw, 13px);
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffffff;
+  }
+
+  .holo-tag-right {
+    position: absolute;
+    right: -80px;
+    top: 28%;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: clamp(9px, 0.9vw, 12px);
+    font-weight: 700;
+    color: var(--lime);
+    text-shadow: 0 0 8px var(--lime);
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    border-right: 2px solid var(--lime);
+    border-top: 1px solid rgba(57, 255, 20, 0.3);
+    padding: 4px 8px;
+    background: rgba(4, 9, 20, 0.65);
+    backdrop-filter: blur(4px);
+    border-radius: 4px 0 0 4px;
+  }
+  .holo-tag-right.danger {
+    color: var(--red);
+    text-shadow: 0 0 10px var(--red);
+    border-right-color: var(--red);
+  }
+  .holo-tag-right .status-highlight {
+    font-family: 'Orbitron', sans-serif;
+    font-size: clamp(10px, 1.0vw, 13px);
+    font-weight: 900;
+    letter-spacing: 1px;
+    color: #ffffff;
+  }
+
+  /* DYNAMIC LEAN GAUGE BAR */
+  .lean-gauge-wrap {
+    width: 220px;
+    height: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    margin-top: -10px;
+  }
+  .lean-track {
+    width: 200px;
+    height: 3px;
+    background: rgba(0, 243, 255, 0.25);
+    border-radius: 2px;
+    position: relative;
+  }
+  .lean-center-tick {
+    position: absolute;
+    left: 50%;
+    top: -4px;
+    width: 2px;
+    height: 11px;
+    background: var(--lime);
+    box-shadow: 0 0 6px var(--lime);
+    transform: translateX(-50%);
+  }
+  .lean-marker {
+    position: absolute;
+    top: -5px;
+    left: 50%;
+    width: 6px;
+    height: 13px;
+    background: var(--magenta);
+    box-shadow: 0 0 8px var(--magenta);
+    border-radius: 2px;
+    transform: translateX(-50%);
+    transition: left 0.1s ease-out;
+  }
+
+  /* ================= LEFT WING HUD: NAVIPOINT & FUEL ================= */
+  .hud-wing-left {
+    position: absolute;
+    left: 2.2%;
+    top: 13%;
+    width: 235px;
+    max-width: 22vw;
+    background: var(--hud-glass);
+    border: 1px solid var(--hud-border);
+    border-radius: 8px;
+    padding: 10px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 25px rgba(0, 243, 255, 0.22), inset 0 0 15px rgba(0, 243, 255, 0.08);
+    clip-path: polygon(0 0, calc(100% - 15px) 0, 100% 15px, 100% 100%, 15px 100%, 0 calc(100% - 15px));
+    z-index: 25;
+  }
+
+  .hud-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(0, 243, 255, 0.35);
+    padding-bottom: 5px;
+    margin-bottom: 8px;
+  }
+  .hud-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--cyan);
+    letter-spacing: 1.5px;
+    text-shadow: 0 0 6px var(--cyan);
+  }
+  .hud-status-badge {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 9px;
+    color: var(--lime);
+    background: rgba(57, 255, 20, 0.15);
+    border: 1px solid rgba(57, 255, 20, 0.4);
+    border-radius: 4px;
+    padding: 1px 5px;
+  }
+
+  #radarCanvas {
+    width: 100%;
+    height: 110px;
+    border-radius: 4px;
+    background: rgba(2, 6, 15, 0.65);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .navi-details {
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10px;
+    color: #e0e8ff;
+    line-height: 1.4;
+    margin-bottom: 8px;
+  }
+  .navi-row {
+    display: flex;
+    justify-content: space-between;
+  }
+  .navi-label {
+    color: var(--cyan);
+  }
+  .navi-val {
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  /* FUEL BAR HUD */
+  .fuel-hud-block {
+    border-top: 1px solid rgba(0, 243, 255, 0.25);
+    padding-top: 8px;
+  }
+  .fuel-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 5px;
+    font-size: 11px;
+    font-weight: 800;
+    color: var(--lime);
+  }
+  .fuel-segments {
+    display: flex;
+    gap: 3px;
+    height: 10px;
+    background: rgba(0, 0, 0, 0.5);
+    padding: 2px;
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    border-radius: 3px;
+    margin-bottom: 4px;
+  }
+  .fuel-seg {
+    flex: 1;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 1px;
+    transition: background 0.3s;
+  }
+  .fuel-seg.active-normal {
+    background: var(--lime);
+    box-shadow: 0 0 6px var(--lime);
+  }
+  .fuel-seg.active-mid {
+    background: var(--amber);
+    box-shadow: 0 0 6px var(--amber);
+  }
+  .fuel-seg.active-reserve {
+    background: var(--magenta);
+    box-shadow: 0 0 8px var(--magenta);
+    animation: fuelBlink 0.7s infinite alternate;
+  }
+  @keyframes fuelBlink {
+    0% { opacity: 0.4; }
+    100% { opacity: 1; }
+  }
+
+  /* ================= RIGHT WING HUD: FULL MOTORCYCLE SENSORS & TPMS ================= */
+  .hud-wing-right {
+    position: absolute;
+    right: 2.2%;
+    top: 11%;
+    width: 250px;
+    max-width: 24vw;
+    background: var(--hud-glass);
+    border: 1px solid var(--hud-border);
+    border-radius: 8px;
+    padding: 9px 10px;
+    backdrop-filter: blur(8px);
+    box-shadow: 0 0 25px rgba(0, 243, 255, 0.22), inset 0 0 15px rgba(0, 243, 255, 0.08);
+    clip-path: polygon(15px 0, 100% 0, 100% calc(100% - 15px), calc(100% - 15px) 100%, 0 100%, 0 15px);
+    z-index: 25;
+  }
+
+  /* MOTORCYCLE SPECIFIC SENSOR LIST */
+  .sensor-list {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    margin-bottom: 7px;
+  }
+  .sensor-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10.5px;
+    border-bottom: 1px dashed rgba(0, 243, 255, 0.2);
+    padding-bottom: 2px;
+  }
+  .sensor-label {
+    color: var(--cyan);
+  }
+  .sensor-val {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 10.5px;
+    font-weight: 800;
+    color: #ffffff;
+  }
+  .sensor-val.warn {
+    color: var(--amber);
+    text-shadow: 0 0 6px var(--amber);
+  }
+  .sensor-val.danger {
+    color: var(--magenta);
+    text-shadow: 0 0 10px var(--magenta);
+    animation: fuelBlink 0.5s infinite alternate;
+  }
+
+  /* MOTORCYCLE SWITCHES BADGES */
+  .moto-badges {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 4px;
+    margin-top: 4px;
+  }
+  .moto-badge {
+    background: rgba(0, 243, 255, 0.08);
+    border: 1px solid rgba(0, 243, 255, 0.3);
+    border-radius: 4px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 8px;
+    font-weight: 800;
+    text-align: center;
+    padding: 3px 2px;
+    color: var(--cyan);
+    transition: all 0.2s;
+  }
+  .moto-badge.active-green {
+    background: rgba(57, 255, 20, 0.15);
+    border-color: var(--lime);
+    color: var(--lime);
+    box-shadow: 0 0 8px rgba(57, 255, 20, 0.3);
+  }
+  .moto-badge.active-red {
+    background: rgba(255, 30, 39, 0.25);
+    border-color: var(--red);
+    color: #ffffff;
+    box-shadow: 0 0 10px var(--red);
+    animation: kickstandBlink 0.6s infinite alternate;
+  }
+
+  /* ================= BOTTOM CENTER: RACING INSTRUMENT CLUSTER ================= */
+  .hud-console-bottom {
+    position: absolute;
+    bottom: 8px;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 640px;
+    max-width: 58vw;
+    background: rgba(4, 8, 18, 0.92);
+    border: 1px solid var(--hud-border);
+    border-radius: 8px;
+    padding: 6px 14px 8px;
+    backdrop-filter: blur(12px);
+    box-shadow: 0 0 35px rgba(0, 243, 255, 0.3), inset 0 0 20px rgba(0, 243, 255, 0.12);
+    clip-path: polygon(18px 0, calc(100% - 18px) 0, 100% 18px, 100% 100%, 0 100%, 0 18px);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .tacho-header-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+  }
+  .tacho-title {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 11px;
+    font-weight: 900;
+    letter-spacing: 1.5px;
+    color: var(--cyan);
+    text-shadow: 0 0 6px var(--cyan);
+  }
+  .tacho-rpm-readout {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 17px;
+    font-weight: 900;
+    font-style: italic;
+    color: #ffffff;
+    text-shadow: 0 0 10px var(--cyan);
+  }
+  .tacho-rpm-unit {
+    font-size: 10px;
+    font-weight: 700;
+    color: var(--cyan);
+    margin-left: 3px;
+  }
+
+  /* 44 SEGMENT TACHOMETER BAR */
+  .tacho-bar-wrapper {
+    display: flex;
+    gap: 2px;
+    height: 13px;
+    background: rgba(0, 0, 0, 0.7);
+    padding: 2px;
+    border: 1px solid rgba(0, 243, 255, 0.35);
+    border-radius: 3px;
+  }
+  .tacho-bar-seg {
+    flex: 1;
+    height: 100%;
+    background: rgba(255, 255, 255, 0.07);
+    border-radius: 1px;
+    transition: background 0.04s ease;
+  }
+  .tacho-bar-seg.active-cyan {
+    background: var(--cyan);
+    box-shadow: 0 0 8px var(--cyan);
+  }
+  .tacho-bar-seg.active-lime {
+    background: var(--lime);
+    box-shadow: 0 0 8px var(--lime);
+  }
+  .tacho-bar-seg.active-amber {
+    background: var(--amber);
+    box-shadow: 0 0 8px var(--amber);
+  }
+  .tacho-bar-seg.active-redline {
+    background: var(--magenta);
+    box-shadow: 0 0 12px var(--magenta);
+    animation: redlinePulse 0.1s infinite alternate;
+  }
+  @keyframes redlinePulse {
+    0% { filter: brightness(1); }
+    100% { filter: brightness(1.7); }
+  }
+
+  .tacho-ticks {
+    display: flex;
+    justify-content: space-between;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 8px;
+    color: rgba(0, 243, 255, 0.7);
+    padding: 0 2px;
+    margin-top: -2px;
+  }
+
+  .console-sub-strip {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    border-top: 1px solid rgba(0, 243, 255, 0.25);
+    padding-top: 4px;
+    font-family: 'Share Tech Mono', monospace;
+    font-size: 10.5px;
+  }
+  .strip-item {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+  .strip-lbl {
+    color: var(--cyan);
+  }
+  .strip-val {
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  /* ================= RESPONSIVE ================= */
+  @media (max-width: 900px) {
+    .hud-wing-left, .hud-wing-right {
+      transform: scale(0.85);
+      top: 10%;
+    }
+    .hud-wing-left { left: 0.5%; }
+    .hud-wing-right { right: 0.5%; }
+    .hud-console-bottom {
+      width: 92vw;
+      max-width: 92vw;
+      bottom: 4px;
+    }
+  }
+</style>
+</head>
+
+<body>
+<div id="viewport-wrapper">
+  <div id="cockpit-stage">
+
+    <!-- ATMOSPHERE -->
+    <div class="hud-vignette"></div>
+    <div class="hud-scanlines"></div>
+
+    <!-- HIGHWAY SPEED STREAKS & CYBER MESH (CANVAS) -->
+    <canvas id="highwayFxCanvas"></canvas>
+
+    <!-- TOP FLOATING CONTROLS -->
+    <div class="top-ctrl-bar">
+      <div class="status-badge">
+        <span class="status-dot" id="bleDot"></span>
+        <span id="bleText">OFFLINE</span>
+      </div>
+      <button class="ctrl-btn" id="btnBle" onclick="connectBle()">⚡ BLE KẾT NỐI</button>
+      <button class="ctrl-btn active" id="btnDemo" onclick="toggleDemo()">🎮 DEMO SIM</button>
+      <button class="ctrl-btn gas-btn" id="btnGas">🔥 GA [GIỮ]</button>
+      <button class="ctrl-btn stand-btn" id="btnStandToggle" onclick="toggleKickstand()">🛴 CHÂN CHỐNG: LÊN</button>
+      <button class="ctrl-btn" id="btnSound" onclick="toggleAudio()">🔊 ÂM THANH</button>
+      <button class="ctrl-btn" id="btnFs" onclick="toggleFullscreen()">⛶ FULL</button>
+    </div>
+
+    <!-- KICKSTAND DANGER ALERT BANNER -->
+    <div id="kickstandBanner" class="kickstand-alert-banner">
+      ⚠️ CHÂN CHỐNG ĐANG HẠ // ĐỘNG CƠ BỊ KHÓA [KICKSTAND DOWN]
+    </div>
+
+    <!-- TOP CENTER: GIANT SPEED VISOR ARCH -->
+    <div class="top-speed-visor">
+      <svg id="speedArcSvg" viewBox="0 0 660 250">
+        <defs>
+          <filter id="neonCyanGlow" x="-50%" y="-50%" width="200%" height="200%">
+            <feGaussianBlur in="SourceGraphic" stdDeviation="4" result="blur1" />
+            <feGaussianBlur in="SourceGraphic" stdDeviation="10" result="blur2" />
+            <feMerge>
+              <feMergeNode in="blur2" />
+              <feMergeNode in="blur1" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Outer Track Boundary Arch -->
+        <path d="M 60 230 A 240 240 0 0 1 600 230" fill="none" stroke="rgba(0, 243, 255, 0.25)" stroke-width="3" stroke-dasharray="6,4" />
+        <path d="M 90 230 A 210 210 0 0 1 570 230" fill="none" stroke="rgba(0, 243, 255, 0.45)" stroke-width="2" />
+
+        <!-- Segmented Speed Gauges -->
+        <g id="svgSegmentsGroup"></g>
+
+        <!-- Active Apex Speed Needle Pointer -->
+        <polygon id="svgNeedle" points="330,10 322,28 338,28" fill="#00f3ff" filter="url(#neonCyanGlow)" />
+      </svg>
+
+      <!-- Center Digits -->
+      <div class="speed-digits-container">
+        <div class="speed-digits-hero" id="heroSpeed">0</div>
+        <div class="speed-unit-hero">KM/H</div>
+      </div>
+    </div>
+
+    <!-- CENTER: HOLOGRAPHIC HONDA AIRBLADE SCOOTER -->
+    <div class="holo-scooter-anchor">
+      <div class="holo-scooter-frame" id="scooterFrame">
+        <!-- Transparent PNG -->
+        <img src="img/airblade_holo.png" class="holo-scooter-img" id="scooterHoloImg" alt="Honda AirBlade 125 eSP+">
+        
+        <!-- Glowing Red Kickstand Projection Beam -->
+        <div class="holo-kickstand-beam" id="kickstandBeam">
+          <div class="holo-kickstand-foot"></div>
+        </div>
+
+        <!-- Oscillating laser scanner beam -->
+        <div class="holo-laser-beam"></div>
+
+        <!-- Left Hologram Tag -->
+        <div class="holo-tag-left">
+          <span class="model-title">HONDA AIRBLADE</span>
+          <span>125 eSP+ // 4-VALVE</span>
+          <span>PGM-FI INJECTION</span>
+        </div>
+
+        <!-- Right Hologram Tag -->
+        <div class="holo-tag-right" id="tagRightStatus">
+          <span class="status-highlight" id="chassisTitle">CHASSIS OPTIMAL</span>
+          <span id="leanAngleLabel">LEAN: 0.0° [CÂN BẰNG]</span>
+          <span id="standStatusText" style="color:var(--lime);">CHÂN CHỐNG: GẠT LÊN</span>
+        </div>
+      </div>
+
+      <!-- Dynamic Lean Gauge Bar -->
+      <div class="lean-gauge-wrap">
+        <div class="lean-track">
+          <div class="lean-center-tick"></div>
+          <div class="lean-marker" id="leanMarker"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- LEFT WING HUD: NAVIPOINT & FUEL -->
+    <div class="hud-wing-left">
+      <div class="hud-header">
+        <span class="hud-title">NAVIPOINT // RADAR</span>
+        <span class="hud-status-badge">ONLINE</span>
+      </div>
+
+      <!-- Live Vector Radar Canvas -->
+      <canvas id="radarCanvas" width="200" height="110"></canvas>
+
+      <div class="navi-details">
+        <div class="navi-row">
+          <span class="navi-label">ĐÍCH ĐẾN:</span>
+          <span class="navi-val">NEON DISTRICT</span>
+        </div>
+        <div class="navi-row">
+          <span class="navi-label">KHOẢNG CÁCH:</span>
+          <span class="navi-val" id="naviDist">4.2 KM</span>
+        </div>
+        <div class="navi-row">
+          <span class="navi-label">HƯỚNG ĐI:</span>
+          <span class="navi-val" id="naviHeading">042° NE</span>
+        </div>
+        <div class="navi-row">
+          <span class="navi-label">LỘ TRÌNH:</span>
+          <span class="navi-val" style="color:var(--lime);">TIẾP TỤC ĐI THẲNG</span>
+        </div>
+      </div>
+
+      <!-- Fuel Level HUD -->
+      <div class="fuel-hud-block">
+        <div class="fuel-header">
+          <span>⛽ NHIÊN LIỆU</span>
+          <span id="fuelPctLabel">85%</span>
+        </div>
+        <div class="fuel-segments" id="fuelSegmentsWrap"></div>
+        <div style="font-family:'Share Tech Mono'; font-size:9px; color:rgba(255,255,255,0.7); display:flex; justify-content:space-between;">
+          <span>E</span>
+          <span id="fuelRange">CÒN LẠI ~185 KM</span>
+          <span>F</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT WING HUD: FULL MOTORCYCLE TELEMETRY & DIAGNOSTICS -->
+    <div class="hud-wing-right">
+      <div class="hud-header">
+        <span class="hud-title">MOTORCYCLE // ECU LIVE</span>
+        <span class="hud-status-badge" id="hudEcuMode">K-LINE 10.4K</span>
+      </div>
+
+      <!-- Full Motorcycle Sensor Values -->
+      <div class="sensor-list">
+        <div class="sensor-item">
+          <span class="sensor-label">NƯỚC MÁT ECT:</span>
+          <span class="sensor-val" id="sensorEct">85°C</span>
+        </div>
+        <div class="sensor-item">
+          <span class="sensor-label">BÌNH ĐIỆN ẮC QUY:</span>
+          <span class="sensor-val" id="sensorVolt">12.6V</span>
+        </div>
+        <div class="sensor-item">
+          <span class="sensor-label">BƯỚM GA TPS:</span>
+          <span class="sensor-val" id="sensorTps">0%</span>
+        </div>
+        <div class="sensor-item">
+          <span class="sensor-label">TẢI ĐỘNG CƠ (LOAD):</span>
+          <span class="sensor-val" id="sensorLoad">28%</span>
+        </div>
+        <div class="sensor-item">
+          <span class="sensor-label">ÁP SUẤT NẠP (MAP):</span>
+          <span class="sensor-val" id="sensorMap">68 kPa</span>
+        </div>
+        <div class="sensor-item">
+          <span class="sensor-label">GÓC ĐÁNH LỬA:</span>
+          <span class="sensor-val" id="sensorTiming">+18° BTDC</span>
+        </div>
+        <div class="sensor-item">
+          <span class="sensor-label">PHUN XĂNG (Ti):</span>
+          <span class="sensor-val" id="sensorTi">2.45 ms</span>
+        </div>
+        <div class="sensor-item">
+          <span class="sensor-label">TIÊU THỤ THẬT:</span>
+          <span class="sensor-val" id="sensorFuelEco" style="color:var(--lime);">48.5 km/L</span>
+        </div>
+        <div class="sensor-item">
+          <span class="sensor-label">THỜI GIAN NỔ MÁY:</span>
+          <span class="sensor-val" id="sensorRunTime">00:14:28</span>
+        </div>
+        <div class="sensor-item">
+          <span class="sensor-label">CẢM BIẾN O2:</span>
+          <span class="sensor-val" id="sensorO2">0.75V</span>
+        </div>
+      </div>
+
+      <!-- Motorcycle Status Badges -->
+      <div class="moto-badges">
+        <div class="moto-badge active-green" id="badgeStand">CHÂN CHỐNG LÊN</div>
+        <div class="moto-badge active-green" id="badgeIdling">IDLING STOP ON</div>
+        <div class="moto-badge" id="badgeBrake">PHANH: NHẢ</div>
+        <div class="moto-badge active-green" id="badgeEsp">eSP+ 4-VALVE</div>
+      </div>
+    </div>
+
+    <!-- BOTTOM CENTER: RACING INSTRUMENT CLUSTER -->
+    <div class="hud-console-bottom">
+      <div class="tacho-header-row">
+        <span class="tacho-title">TACHOMETER // TUA MÁY</span>
+        <div class="tacho-rpm-readout">
+          <span id="consoleRpm">1,750</span>
+          <span class="tacho-rpm-unit">VÒNG/PHÚT</span>
+        </div>
+      </div>
+
+      <!-- 44 Segment Tachometer Bar -->
+      <div class="tacho-bar-wrapper" id="tachoSegmentsWrap"></div>
+
+      <!-- RPM Ticks 0..10k -->
+      <div class="tacho-ticks">
+        <span>0</span>
+        <span>2k</span>
+        <span>4k</span>
+        <span>6k</span>
+        <span>8k</span>
+        <span style="color:var(--magenta); font-weight:800;">10k REDLINE</span>
+      </div>
+
+      <!-- Bottom Sub Strip -->
+      <div class="console-sub-strip">
+        <div class="strip-item">
+          <span class="strip-lbl">HỘP SỐ:</span>
+          <span class="strip-val" id="stripGear" style="color:var(--cyan);">CVT DRIVE</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-lbl">HÀNH TRÌNH:</span>
+          <span class="strip-val" id="stripTrip">14.8 KM</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-lbl">TỔNG ODO:</span>
+          <span class="strip-val" id="stripOdo">12,560 KM</span>
+        </div>
+        <div class="strip-item">
+          <span class="strip-lbl">ĂN XĂNG TB:</span>
+          <span class="strip-val" id="stripAvgFuel">2.1 L/100KM</span>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  // ================= STATE & FULL MOTORCYCLE TELEMETRY =================
+  let state = {
+    // Core Engine
+    speed: 0,
+    rpm: 1750,
+    ect: 85,
+    tps: 0,
+    volt: 12.6,
+    iat: 32,
+    o2: 0.75,
+    // Expanded Motorcycle ECU data
+    engineLoad: 25,
+    map: 65,
+    ignitionTiming: 12,
+    injectorTi: 2400, // micro-seconds
+    runTime: 868,     // seconds
+    fuelEcoKmL: 48.5,
+    // Motorcycle Switch States
+    sideStandDown: false,
+    brakeActive: false,
+    starterActive: false,
+    idlingStopSwitch: true,
+    idlingStopActive: false,
+    bankAngleWarn: false,
+    // Cockpit States
+    lean: 0,
+    trip: 14.8,
+    odo: 12560,
+    fuel: 85,
+    bleConnected: false,
+    demoMode: true,
+    audioEnabled: false,
+    gasHeld: false
+  };
+
+  // ================= INITIALIZE SVG SPEED ARC =================
+  const TOTAL_ARC_SEGS = 44;
+  const svgSegsGroup = document.getElementById('svgSegmentsGroup');
+  const arcSegments = [];
+
+  function initSpeedArc() {
+    svgSegsGroup.innerHTML = '';
+    const cx = 330, cy = 230;
+    const rInner = 185, rOuter = 215;
+    const startAng = 195 * Math.PI / 180;
+    const endAng = 345 * Math.PI / 180;
+    const step = (endAng - startAng) / TOTAL_ARC_SEGS;
+
+    for (let i = 0; i < TOTAL_ARC_SEGS; i++) {
+      const a1 = startAng + i * step + 0.012;
+      const a2 = startAng + (i + 1) * step - 0.012;
+
+      const p1x = cx + rInner * Math.cos(a1), p1y = cy + rInner * Math.sin(a1);
+      const p2x = cx + rOuter * Math.cos(a1), p2y = cy + rOuter * Math.sin(a1);
+      const p3x = cx + rOuter * Math.cos(a2), p3y = cy + rOuter * Math.sin(a2);
+      const p4x = cx + rInner * Math.cos(a2), p4y = cy + rInner * Math.sin(a2);
+
+      const pathData = `M ${p1x} ${p1y} L ${p2x} ${p2y} L ${p3x} ${p3y} L ${p4x} ${p4y} Z`;
+      const pathEl = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      pathEl.setAttribute('d', pathData);
+      pathEl.setAttribute('fill', 'rgba(0, 243, 255, 0.12)');
+      pathEl.setAttribute('stroke', 'rgba(0, 243, 255, 0.25)');
+      pathEl.setAttribute('stroke-width', '1');
+      svgSegsGroup.appendChild(pathEl);
+
+      arcSegments.push({ el: pathEl, angle: (a1 + a2) / 2 });
+    }
+  }
+  initSpeedArc();
+
+  // ================= INITIALIZE TACHO & FUEL =================
+  const TOTAL_TACHO_SEGS = 44;
+  const tachoWrap = document.getElementById('tachoSegmentsWrap');
+  const tachoSegElements = [];
+
+  for (let i = 0; i < TOTAL_TACHO_SEGS; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'tacho-bar-seg';
+    tachoWrap.appendChild(seg);
+    tachoSegElements.push(seg);
+  }
+
+  const fuelWrap = document.getElementById('fuelSegmentsWrap');
+  const fuelSegElements = [];
+  for (let i = 0; i < 10; i++) {
+    const fseg = document.createElement('div');
+    fseg.className = 'fuel-seg active-normal';
+    fuelWrap.appendChild(fseg);
+    fuelSegElements.push(fseg);
+  }
+
+  // ================= HIGHWAY ANIMATION (CANVAS) =================
+  const highwayCanvas = document.getElementById('highwayFxCanvas');
+  const hCtx = highwayCanvas.getContext('2d');
+  let highwayPhase = 0;
+
+  function resizeHighwayCanvas() {
+    highwayCanvas.width = highwayCanvas.clientWidth * window.devicePixelRatio;
+    highwayCanvas.height = highwayCanvas.clientHeight * window.devicePixelRatio;
+  }
+  window.addEventListener('resize', resizeHighwayCanvas);
+  setTimeout(resizeHighwayCanvas, 100);
+
+  function drawHighwayFx() {
+    const W = highwayCanvas.width;
+    const H = highwayCanvas.height;
+    if (W === 0 || H === 0) return;
+
+    hCtx.clearRect(0, 0, W, H);
+
+    const horizonY = H * 0.05;
+    const centerX = W / 2;
+
+    const speedFactor = state.sideStandDown ? 0 : Math.max(state.speed, 8);
+    highwayPhase = (highwayPhase + speedFactor * 0.004) % 1.0;
+
+    // Glowing Neon Curb Rails
+    hCtx.lineWidth = 3 * window.devicePixelRatio;
+    hCtx.strokeStyle = state.sideStandDown ? '#ff1e27' : '#00f3ff';
+    hCtx.shadowColor = state.sideStandDown ? '#ff1e27' : '#00f3ff';
+    hCtx.shadowBlur = 12 * window.devicePixelRatio;
+
+    hCtx.beginPath();
+    hCtx.moveTo(centerX - W * 0.05, horizonY);
+    hCtx.lineTo(centerX - W * 0.42, H);
+    hCtx.stroke();
+
+    hCtx.beginPath();
+    hCtx.moveTo(centerX + W * 0.05, horizonY);
+    hCtx.lineTo(centerX + W * 0.42, H);
+    hCtx.stroke();
+
+    // High-speed Lane Dashes
+    hCtx.lineWidth = 2.5 * window.devicePixelRatio;
+    hCtx.strokeStyle = state.sideStandDown ? 'rgba(255,30,39,0.5)' : 'rgba(0, 243, 255, 0.7)';
+    const numDashes = 8;
+    for (let i = 0; i < numDashes; i++) {
+      const p = (i + highwayPhase) / numDashes;
+      const y1 = horizonY + Math.pow(p, 2.6) * (H - horizonY);
+      const y2 = horizonY + Math.pow(Math.min(p + 0.06, 1), 2.6) * (H - horizonY);
+      hCtx.beginPath();
+      hCtx.moveTo(centerX, y1);
+      hCtx.lineTo(centerX, y2);
+      hCtx.stroke();
+    }
+
+    // Lateral Cyber Terrain Mesh
+    hCtx.lineWidth = 1 * window.devicePixelRatio;
+    hCtx.strokeStyle = 'rgba(255, 0, 127, 0.35)';
+    hCtx.shadowColor = '#ff007f';
+    hCtx.shadowBlur = 6 * window.devicePixelRatio;
+
+    for (let i = 0; i < 6; i++) {
+      const p = (i + highwayPhase) / 6;
+      const y = horizonY + Math.pow(p, 2.2) * (H - horizonY);
+      hCtx.beginPath();
+      hCtx.moveTo(0, y + 20 * Math.sin(i * 1.5));
+      hCtx.lineTo(centerX - W * 0.22 * p - W * 0.05, y);
+      hCtx.stroke();
+
+      hCtx.beginPath();
+      hCtx.moveTo(centerX + W * 0.22 * p + W * 0.05, y);
+      hCtx.lineTo(W, y + 20 * Math.cos(i * 1.5));
+      hCtx.stroke();
+    }
+
+    hCtx.shadowBlur = 0;
+  }
+
+  // ================= NAVIPOINT RADAR CANVAS =================
+  const radarCanvas = document.getElementById('radarCanvas');
+  const rCtx = radarCanvas.getContext('2d');
+  let radarAngle = 0;
+
+  function drawRadar() {
+    const W = radarCanvas.width;
+    const H = radarCanvas.height;
+    rCtx.clearRect(0, 0, W, H);
+
+    const cx = W / 2, cy = H / 2;
+    const maxR = Math.min(cx, cy) - 6;
+
+    rCtx.lineWidth = 1;
+    rCtx.strokeStyle = 'rgba(0, 243, 255, 0.35)';
+    [0.35, 0.68, 1.0].forEach(frac => {
+      rCtx.beginPath();
+      rCtx.arc(cx, cy, maxR * frac, 0, Math.PI * 2);
+      rCtx.stroke();
+    });
+
+    rCtx.beginPath();
+    rCtx.moveTo(cx - maxR, cy); rCtx.lineTo(cx + maxR, cy);
+    rCtx.moveTo(cx, cy - maxR); rCtx.lineTo(cx, cy + maxR);
+    rCtx.stroke();
+
+    radarAngle = (radarAngle + 0.04) % (Math.PI * 2);
+    const grad = rCtx.createRadialGradient(cx, cy, 0, cx, cy, maxR);
+    grad.addColorStop(0, 'rgba(0, 243, 255, 0.28)');
+    grad.addColorStop(1, 'rgba(0, 243, 255, 0.02)');
+
+    rCtx.save();
+    rCtx.beginPath();
+    rCtx.moveTo(cx, cy);
+    rCtx.arc(cx, cy, maxR, radarAngle - 0.45, radarAngle);
+    rCtx.closePath();
+    rCtx.fillStyle = grad;
+    rCtx.fill();
+    rCtx.restore();
+
+    rCtx.save();
+    rCtx.lineWidth = 2.5;
+    rCtx.strokeStyle = 'rgba(255, 0, 127, 0.9)';
+    rCtx.shadowColor = '#ff007f';
+    rCtx.shadowBlur = 8;
+    rCtx.beginPath();
+    rCtx.moveTo(cx, cy);
+    rCtx.lineTo(cx + 25, cy - 20);
+    rCtx.lineTo(cx + 44, cy - 36);
+    rCtx.stroke();
+
+    rCtx.fillStyle = '#ff007f';
+    rCtx.beginPath();
+    rCtx.arc(cx + 44, cy - 36, 4.5, 0, Math.PI * 2);
+    rCtx.fill();
+
+    rCtx.fillStyle = '#00f3ff';
+    rCtx.shadowColor = '#00f3ff';
+    rCtx.shadowBlur = 10;
+    rCtx.beginPath();
+    rCtx.moveTo(cx, cy - 6);
+    rCtx.lineTo(cx + 5, cy + 5);
+    rCtx.lineTo(cx, cy + 3);
+    rCtx.lineTo(cx - 5, cy + 5);
+    rCtx.closePath();
+    rCtx.fill();
+    rCtx.restore();
+  }
+
+  // ================= WEB AUDIO ENGINE SYNTHESIZER =================
+  let audioCtx = null;
+  let osc1 = null, osc2 = null, engineFilter = null, engineGain = null;
+
+  function initAudio() {
+    if (audioCtx) return;
+    try {
+      const AudioContext = window.AudioContext || window.webkitAudioContext;
+      audioCtx = new AudioContext();
+
+      osc1 = audioCtx.createOscillator();
+      osc2 = audioCtx.createOscillator();
+      engineFilter = audioCtx.createBiquadFilter();
+      engineGain = audioCtx.createGain();
+
+      osc1.type = 'sawtooth';
+      osc2.type = 'triangle';
+
+      engineFilter.type = 'lowpass';
+      engineFilter.frequency.value = 400;
+      engineGain.gain.value = 0.0;
+
+      osc1.connect(engineFilter);
+      osc2.connect(engineFilter);
+      engineFilter.connect(engineGain);
+      engineGain.connect(audioCtx.destination);
+
+      osc1.start();
+      osc2.start();
+    } catch (e) {
+      console.warn('AudioContext not allowed yet:', e);
+    }
+  }
+
+  function updateAudioEngine(rpm, tps) {
+    if (!audioCtx || !state.audioEnabled) return;
+    if (state.sideStandDown) {
+      engineGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.05);
+      return;
+    }
+    const baseFreq = 35 + (rpm / 10000) * 155;
+    osc1.frequency.setTargetAtTime(baseFreq, audioCtx.currentTime, 0.05);
+    osc2.frequency.setTargetAtTime(baseFreq * 0.5, audioCtx.currentTime, 0.05);
+
+    const cutoff = 300 + (tps / 100) * 800 + (rpm / 10000) * 600;
+    engineFilter.frequency.setTargetAtTime(cutoff, audioCtx.currentTime, 0.05);
+
+    const targetGain = 0.12 + (tps / 100) * 0.15;
+    engineGain.gain.setTargetAtTime(targetGain, audioCtx.currentTime, 0.05);
+  }
+
+  function toggleAudio() {
+    initAudio();
+    if (!audioCtx) return;
+    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+    state.audioEnabled = !state.audioEnabled;
+    const btn = document.getElementById('btnSound');
+    if (state.audioEnabled) {
+      btn.classList.add('active');
+      btn.innerHTML = '🔊 BẬT TIẾNG';
+      if (engineGain) engineGain.gain.setTargetAtTime(0.15, audioCtx.currentTime, 0.1);
+    } else {
+      btn.classList.remove('active');
+      btn.innerHTML = '🔈 TẮT TIẾNG';
+      if (engineGain) engineGain.gain.setTargetAtTime(0.0, audioCtx.currentTime, 0.1);
+    }
+  }
+
+  // ================= UI RENDER LOOP =================
+  const heroSpeed = document.getElementById('heroSpeed');
+  const consoleRpm = document.getElementById('consoleRpm');
+  const scooterFrame = document.getElementById('scooterFrame');
+  const leanMarker = document.getElementById('leanMarker');
+  const leanAngleLabel = document.getElementById('leanAngleLabel');
+  const standStatusText = document.getElementById('standStatusText');
+  const kickstandBeam = document.getElementById('kickstandBeam');
+  const kickstandBanner = document.getElementById('kickstandBanner');
+  const btnStandToggle = document.getElementById('btnStandToggle');
+  const tagRightStatus = document.getElementById('tagRightStatus');
+  const chassisTitle = document.getElementById('chassisTitle');
+
+  // Sensors Elements
+  const sensorEct = document.getElementById('sensorEct');
+  const sensorVolt = document.getElementById('sensorVolt');
+  const sensorTps = document.getElementById('sensorTps');
+  const sensorLoad = document.getElementById('sensorLoad');
+  const sensorMap = document.getElementById('sensorMap');
+  const sensorTiming = document.getElementById('sensorTiming');
+  const sensorTi = document.getElementById('sensorTi');
+  const sensorFuelEco = document.getElementById('sensorFuelEco');
+  const sensorRunTime = document.getElementById('sensorRunTime');
+  const sensorO2 = document.getElementById('sensorO2');
+
+  // Badges
+  const badgeStand = document.getElementById('badgeStand');
+  const badgeIdling = document.getElementById('badgeIdling');
+  const badgeBrake = document.getElementById('badgeBrake');
+  const stripGear = document.getElementById('stripGear');
+  const stripTrip = document.getElementById('stripTrip');
+  const svgNeedle = document.getElementById('svgNeedle');
+
+  function renderUI() {
+    // 1. Kickstand Warning & Behavior
+    if (state.sideStandDown) {
+      kickstandBanner.style.display = 'block';
+      kickstandBeam.style.display = 'block';
+      btnStandToggle.classList.add('down');
+      btnStandToggle.innerText = '🛴 CHÂN CHỐNG: HẠ [KHÓA]';
+      tagRightStatus.classList.add('danger');
+      chassisTitle.innerText = 'ENGINE INHIBITED';
+      standStatusText.innerText = 'CHÂN CHỐNG: ĐANG HẠ [TẮT MÁY]';
+      standStatusText.style.color = 'var(--red)';
+      badgeStand.className = 'moto-badge active-red';
+      badgeStand.innerText = 'CHÂN CHỐNG HẠ';
+      stripGear.innerText = 'LOCKED (STAND)';
+      stripGear.style.color = 'var(--red)';
+    } else {
+      kickstandBanner.style.display = 'none';
+      kickstandBeam.style.display = 'none';
+      btnStandToggle.classList.remove('down');
+      btnStandToggle.innerText = '🛴 CHÂN CHỐNG: LÊN';
+      tagRightStatus.classList.remove('danger');
+      chassisTitle.innerText = 'CHASSIS OPTIMAL';
+      standStatusText.innerText = 'CHÂN CHỐNG: GẠT LÊN [SẴN SÀNG]';
+      standStatusText.style.color = 'var(--lime)';
+      badgeStand.className = 'moto-badge active-green';
+      badgeStand.innerText = 'CHÂN CHỐNG LÊN';
+      stripGear.innerText = 'CVT DRIVE';
+      stripGear.style.color = 'var(--cyan)';
+    }
+
+    // 2. Speedometer Digits & Rumble
+    const roundedSpeed = Math.round(state.speed);
+    heroSpeed.innerText = roundedSpeed;
+    if (state.speed > 80 && !state.sideStandDown) {
+      heroSpeed.classList.add('rumble');
+    } else {
+      heroSpeed.classList.remove('rumble');
+    }
+
+    // 3. SVG Speed Arc Fill & Needle Position
+    const maxSpeedDisplay = 130;
+    const speedRatio = Math.min(Math.max(state.speed / maxSpeedDisplay, 0), 1);
+    const activeSegCount = Math.round(speedRatio * TOTAL_ARC_SEGS);
+
+    arcSegments.forEach((seg, idx) => {
+      if (idx < activeSegCount) {
+        if (state.sideStandDown) {
+          seg.el.setAttribute('fill', '#ff1e27');
+          seg.el.setAttribute('stroke', '#ff1e27');
+          seg.el.style.filter = 'drop-shadow(0 0 8px #ff1e27)';
+        } else if (idx < TOTAL_ARC_SEGS * 0.58) {
+          seg.el.setAttribute('fill', '#00f3ff');
+          seg.el.setAttribute('stroke', '#00f3ff');
+          seg.el.style.filter = 'drop-shadow(0 0 5px #00f3ff)';
+        } else if (idx < TOTAL_ARC_SEGS * 0.82) {
+          seg.el.setAttribute('fill', '#39ff14');
+          seg.el.setAttribute('stroke', '#39ff14');
+          seg.el.style.filter = 'drop-shadow(0 0 6px #39ff14)';
+        } else {
+          seg.el.setAttribute('fill', '#ff007f');
+          seg.el.setAttribute('stroke', '#ff007f');
+          seg.el.style.filter = 'drop-shadow(0 0 8px #ff007f)';
+        }
+      } else {
+        seg.el.setAttribute('fill', 'rgba(0, 243, 255, 0.12)');
+        seg.el.setAttribute('stroke', 'rgba(0, 243, 255, 0.25)');
+        seg.el.style.filter = 'none';
+      }
+    });
+
+    const startAng = 195 * Math.PI / 180;
+    const endAng = 345 * Math.PI / 180;
+    const needleAng = startAng + speedRatio * (endAng - startAng);
+    const nR = 226;
+    const nX = 330 + nR * Math.cos(needleAng);
+    const nY = 230 + nR * Math.sin(needleAng);
+    const rotDeg = (needleAng * 180 / Math.PI) + 90;
+    svgNeedle.setAttribute('transform', `translate(${nX - 330}, ${nY - 10}) rotate(${rotDeg}, 330, 10)`);
+    svgNeedle.setAttribute('fill', state.sideStandDown ? '#ff1e27' : '#00f3ff');
+
+    // 4. Tachometer Console Bar
+    const roundedRpm = Math.round(state.rpm);
+    consoleRpm.innerText = roundedRpm.toLocaleString('en-US');
+    const rpmRatio = Math.min(Math.max((state.rpm - 1000) / 9500, 0), 1);
+    const activeTachoCount = Math.round(rpmRatio * TOTAL_TACHO_SEGS);
+
+    tachoSegElements.forEach((el, idx) => {
+      el.className = 'tacho-bar-seg';
+      if (idx < activeTachoCount) {
+        if (state.sideStandDown) {
+          el.style.background = 'var(--red)';
+        } else if (idx < TOTAL_TACHO_SEGS * 0.58) {
+          el.classList.add('active-cyan');
+        } else if (idx < TOTAL_TACHO_SEGS * 0.8) {
+          el.classList.add('active-lime');
+        } else if (idx < TOTAL_TACHO_SEGS * 0.91) {
+          el.classList.add('active-amber');
+        } else {
+          el.classList.add('active-redline');
+        }
+      } else {
+        el.style.background = '';
+      }
+    });
+
+    // 5. Center Scooter Tilt
+    const tiltDeg = state.sideStandDown ? -8.0 : state.lean;
+    scooterFrame.style.transform = `rotate(${tiltDeg.toFixed(1)}deg)`;
+    const leanMarkerPos = 50 + (tiltDeg / 45) * 50;
+    leanMarker.style.left = `${Math.min(Math.max(leanMarkerPos, 5), 95)}%`;
+    leanAngleLabel.innerText = `LEAN: ${tiltDeg >= 0 ? '+' : ''}${tiltDeg.toFixed(1)}° [${Math.abs(tiltDeg) < 3 ? 'CÂN BẰNG' : (tiltDeg < 0 ? 'NGHIÊNG TRÁI' : 'NGHIÊNG PHẢI')}]`;
+
+    // 6. Sensor Values
+    sensorEct.innerText = `${state.ect}°C`;
+    sensorVolt.innerText = `${state.volt.toFixed(1)}V`;
+    sensorTps.innerText = `${Math.round(state.tps)}%`;
+    sensorLoad.innerText = `${Math.round(state.engineLoad)}%`;
+    sensorMap.innerText = `${state.map} kPa`;
+    sensorTiming.innerText = `${state.ignitionTiming >= 0 ? '+' : ''}${state.ignitionTiming}° BTDC`;
+    sensorTi.innerText = `${(state.injectorTi / 1000.0).toFixed(2)} ms`;
+    sensorFuelEco.innerText = `${state.fuelEcoKmL.toFixed(1)} km/L`;
+
+    // Format Run Time HH:MM:SS
+    const totalSecs = Math.floor(state.runTime);
+    const hrs = Math.floor(totalSecs / 3600);
+    const mins = Math.floor((totalSecs % 3600) / 60);
+    const secs = totalSecs % 60;
+    sensorRunTime.innerText = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
+    sensorO2.innerText = `${state.o2.toFixed(2)}V`;
+
+    // Badges update
+    badgeBrake.className = state.brakeActive ? 'moto-badge active-green' : 'moto-badge';
+    badgeBrake.innerText = state.brakeActive ? 'PHANH: BÓP' : 'PHANH: NHẢ';
+
+    badgeIdling.className = state.idlingStopActive ? 'moto-badge active-green' : 'moto-badge';
+    badgeIdling.innerText = state.idlingStopActive ? 'IDLING: TỰ TẮT' : 'IDLING STOP ON';
+
+    // 7. Fuel Bar
+    const activeFuelCount = Math.round((state.fuel / 100) * 10);
+    fuelSegElements.forEach((fseg, idx) => {
+      fseg.className = 'fuel-seg';
+      if (idx < activeFuelCount) {
+        if (activeFuelCount <= 2) fseg.classList.add('active-reserve');
+        else if (activeFuelCount <= 5) fseg.classList.add('active-mid');
+        else fseg.classList.add('active-normal');
+      }
+    });
+
+    // 8. Audio
+    updateAudioEngine(state.rpm, state.tps);
+  }
+
+  // ================= MAIN LOOP =================
+  function mainLoop() {
+    if (state.demoMode) {
+      updateDemoSimulation();
+    }
+    drawHighwayFx();
+    drawRadar();
+    renderUI();
+    requestAnimationFrame(mainLoop);
+  }
+
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('stand') === 'down') {
+    state.sideStandDown = true;
+  }
+  if (urlParams.get('rev')) {
+    state.speed = 92;
+    state.rpm = 8800;
+    state.tps = 85;
+    state.gasHeld = true;
+  }
+  let simTime = 0;
+  function updateDemoSimulation() {
+    simTime += 0.016;
+
+    if (state.sideStandDown) {
+      // Side stand is down: engine dies / cut off!
+      state.speed = Math.max(state.speed - 2.5, 0);
+      state.rpm = Math.max(state.rpm - 150, 0);
+      state.tps = 0;
+      state.engineLoad = 0;
+      state.injectorTi = 0;
+      return;
+    }
+
+    state.runTime += 0.016;
+
+    if (state.gasHeld) {
+      state.tps = Math.min(state.tps + 4.5, 100);
+      state.rpm = Math.min(state.rpm + 130, 9600);
+      state.speed = Math.min(state.speed + 1.1, 118);
+      state.engineLoad = Math.min(state.engineLoad + 2.5, 92);
+      state.map = Math.min(state.map + 1.5, 98);
+      state.ignitionTiming = Math.min(state.ignitionTiming + 0.3, 34);
+    } else {
+      const cycle = Math.sin(simTime * 0.7);
+      const accelPhase = cycle > 0;
+
+      if (accelPhase) {
+        state.tps = 25 + Math.sin(simTime * 1.5) * 18;
+        state.rpm = 4200 + cycle * 4200;
+        state.speed = 38 + cycle * 58;
+        state.engineLoad = 35 + cycle * 45;
+        state.map = 60 + cycle * 30;
+        state.ignitionTiming = 18 + cycle * 12;
+      } else {
+        state.tps = Math.max(state.tps - 2.5, 0);
+        state.rpm = Math.max(state.rpm - 85, 1750 + Math.random() * 30);
+        state.speed = Math.max(state.speed - 0.75, 0);
+        state.engineLoad = Math.max(state.engineLoad - 1.5, 20);
+        state.map = Math.max(state.map - 1.0, 52);
+        state.ignitionTiming = Math.max(state.ignitionTiming - 0.2, 10);
+      }
+    }
+
+    // Dynamic Ti & Fuel Economy calculation
+    state.injectorTi = Math.round(1800 + (state.map / 100) * 1200 + (state.tps / 100) * 2400);
+    if (state.speed > 5) {
+      state.fuelEcoKmL = Math.min(Math.max(68 - (state.speed * 0.3) - (state.tps * 0.15), 32), 65);
+    }
+
+    const roadCurve = Math.sin(simTime * 0.45);
+    state.lean = roadCurve * (12 + (state.speed / 120) * 16);
+
+    state.trip += (state.speed / 3600) * 0.016;
+    stripTrip.innerText = `${state.trip.toFixed(1)} KM`;
+  }
+
+  // ================= KICKSTAND & CONTROLS =================
+  function toggleKickstand() {
+    state.sideStandDown = !state.sideStandDown;
+    initAudio();
+  }
+
+  const btnGas = document.getElementById('btnGas');
+  function startGas(e) {
+    if (e) e.preventDefault();
+    if (state.sideStandDown) return; // Cannot rev with side stand down!
+    state.gasHeld = true;
+    btnGas.classList.add('held');
+    initAudio();
+  }
+  function stopGas(e) {
+    if (e) e.preventDefault();
+    state.gasHeld = false;
+    btnGas.classList.remove('held');
+  }
+
+  btnGas.addEventListener('mousedown', startGas);
+  btnGas.addEventListener('mouseup', stopGas);
+  btnGas.addEventListener('mouseleave', stopGas);
+  btnGas.addEventListener('touchstart', startGas, { passive: false });
+  btnGas.addEventListener('touchend', stopGas, { passive: false });
+  btnGas.addEventListener('touchcancel', stopGas, { passive: false });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') startGas();
+    if (e.code === 'KeyK') toggleKickstand(); // Key 'K' for Kickstand!
+  });
+  window.addEventListener('keyup', (e) => {
+    if (e.code === 'Space' || e.code === 'ArrowUp') stopGas();
+  });
+
+  function toggleDemo() {
+    state.demoMode = !state.demoMode;
+    const btn = document.getElementById('btnDemo');
+    if (state.demoMode) {
+      btn.classList.add('active');
+      btn.innerText = '🎮 DEMO SIM: BẬT';
+    } else {
+      btn.classList.remove('active');
+      btn.innerText = '🎮 DEMO SIM: TẮT';
+      state.speed = 0;
+      state.rpm = 1750;
+      state.tps = 0;
+    }
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  }
+
+  // ================= REAL HARDWARE BLE CONNECTION (ESP32-S3) =================
+  const SERVICE_UUID = '4fafc201-1fb5-459e-8fcc-c5c9c331914b';
+  const CHAR_TELEMETRY = 'beb5483e-36e1-4688-b7f5-ea07361b26a8';
+  let bleDevice = null;
+
+  async function connectBle() {
+    const bleDot = document.getElementById('bleDot');
+    const bleText = document.getElementById('bleText');
+    const btnBle = document.getElementById('btnBle');
+
+    if (window.Capacitor && Capacitor.Plugins && Capacitor.Plugins.BluetoothLe) {
+      try {
+        bleText.innerText = 'ĐANG TÌM...';
+        await Capacitor.Plugins.BluetoothLe.initialize();
+        Capacitor.Plugins.BluetoothLe.requestLEScan({ services: [SERVICE_UUID] });
+        return;
+      } catch (err) {
+        console.warn('Capacitor BLE error:', err);
+      }
+    }
+
+    if (!navigator.bluetooth) {
+      alert('Trình duyệt này không hỗ trợ Web Bluetooth. Vui lòng dùng Chrome trên Android hoặc ứng dụng Capacitor.');
+      return;
+    }
+
+    try {
+      bleText.innerText = 'ĐANG KẾT NỐI...';
+      bleDevice = await navigator.bluetooth.requestDevice({
+        filters: [{ namePrefix: 'Honda' }],
+        optionalServices: [SERVICE_UUID]
+      });
+
+      bleDevice.addEventListener('gattserverdisconnected', onBleDisconnected);
+      const server = await bleDevice.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      const char = await service.getCharacteristic(CHAR_TELEMETRY);
+
+      await char.startNotifications();
+      char.addEventListener('characteristicvaluechanged', handleTelemetryNotification);
+
+      state.bleConnected = true;
+      state.demoMode = false;
+      document.getElementById('btnDemo').classList.remove('active');
+
+      bleDot.classList.add('connected');
+      bleText.innerText = 'ĐÃ KẾT NỐI ESP32';
+      btnBle.classList.add('active');
+      btnBle.innerText = '⚡ NGẮT KẾT NỐI';
+    } catch (err) {
+      console.error('BLE connection failed:', err);
+      bleDot.classList.remove('connected');
+      bleText.innerText = 'LỖI KẾT NỐI';
+    }
+  }
+
+  function onBleDisconnected() {
+    state.bleConnected = false;
+    document.getElementById('bleDot').classList.remove('connected');
+    document.getElementById('bleText').innerText = 'MẤT KẾT NỐI';
+    document.getElementById('btnBle').classList.remove('active');
+    document.getElementById('btnBle').innerText = '⚡ BLE KẾT NỐI';
+  }
+
+  // 20-BYTE MOTORCYCLE TELEMETRY PACKET PARSER
+  function handleTelemetryNotification(event) {
+    const dv = event.target.value;
+    if (dv.byteLength < 12) return;
+
+    if (dv.byteLength >= 20) {
+      // Full 20-byte packet with XOR CRC
+      let crc = 0;
+      for (let i = 0; i < 19; i++) crc ^= dv.getUint8(i);
+      if (crc !== dv.getUint8(19)) {
+        console.warn('CRC check failed on 20-byte packet');
+        return;
+      }
+
+      state.rpm = dv.getUint16(0, false);
+      state.speed = dv.getUint8(2);
+      state.ect = dv.getInt8(3);
+      state.tps = dv.getUint8(4);
+      state.volt = dv.getUint16(5, false) / 100.0;
+      state.iat = dv.getInt8(7);
+      state.o2 = dv.getUint16(8, false) / 100.0;
+
+      state.engineLoad = dv.getUint8(10);
+      state.map = dv.getUint8(11);
+      state.ignitionTiming = dv.getInt8(12);
+      state.injectorTi = dv.getUint16(13, false);
+
+      const sw = dv.getUint8(15);
+      state.sideStandDown = Boolean(sw & 0x01);
+      state.brakeActive = Boolean(sw & 0x02);
+      state.starterActive = Boolean(sw & 0x04);
+      state.idlingStopSwitch = Boolean(sw & 0x08);
+      state.idlingStopActive = Boolean(sw & 0x10);
+      state.bankAngleWarn = Boolean(sw & 0x20);
+
+      state.runTime = dv.getUint16(16, false);
+
+      // Real Fuel Consumption
+      if (state.speed > 5 && state.injectorTi > 0) {
+        const fuelFlowLitersPerHour = (state.rpm / 2.0) * (state.injectorTi / 1000000.0) * (110.0 / 60000.0) * 60.0;
+        if (fuelFlowLitersPerHour > 0.05) {
+          state.fuelEcoKmL = state.speed / fuelFlowLitersPerHour;
+        }
+      }
+    } else {
+      // 12-byte legacy fallback
+      state.rpm = dv.getUint16(0, false);
+      state.speed = dv.getUint8(2);
+      state.ect = dv.getInt8(3);
+      state.tps = dv.getUint8(4);
+      state.volt = dv.getUint16(5, false) / 100.0;
+      state.iat = dv.getInt8(7);
+      state.o2 = dv.getUint16(8, false) / 100.0;
+    }
+  }
+
+  requestAnimationFrame(mainLoop);
+</script>
+</body>
+</html>

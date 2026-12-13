@@ -1,0 +1,915 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07090d">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.json">
+<title>Air Blade 125 · Cockpit Ngang</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script>
+  (function () {
+    const saved = localStorage.getItem('moto_theme');
+    const isLight = saved ? saved === 'light' : localStorage.getItem('light_mode') === 'true';
+    document.documentElement.dataset.theme = isLight ? 'light' : 'dark';
+    if (isLight) document.documentElement.classList.add('light-theme');
+  })();
+</script>
+<style>
+  :root {
+    color-scheme: dark;
+    --bg-ground: #07090d;
+    --bg-surface: #10141d;
+    --bg-raised: #171c28;
+    --bg-inset: #0b0e15;
+    --border-hair: rgba(255, 255, 255, 0.09);
+    --border-strong: rgba(255, 255, 255, 0.16);
+    --text-primary: #f4f6fa;
+    --text-secondary: #94a3b8;
+    --text-muted: #64748b;
+
+    --crimson: #e61e2a;
+    --crimson-soft: rgba(230, 30, 42, 0.16);
+    --crimson-border: rgba(230, 30, 42, 0.48);
+
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+    --accent-border: rgba(56, 189, 248, 0.45);
+
+    --ok: #22c55e;
+    --ok-soft: rgba(34, 197, 94, 0.14);
+    --ok-border: rgba(34, 197, 94, 0.45);
+
+    --warn: #f59e0b;
+    --warn-soft: rgba(245, 158, 11, 0.15);
+    --warn-border: rgba(245, 158, 11, 0.45);
+
+    --track-arc: rgba(255, 255, 255, 0.10);
+    --tick-color: rgba(255, 255, 255, 0.36);
+
+    --font-display: 'Chakra Petch', 'Rajdhani', system-ui, sans-serif;
+    --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+    --bg-ground: #eef2f7;
+    --bg-surface: #ffffff;
+    --bg-raised: #e2e8f0;
+    --bg-inset: #f4f7fa;
+    --border-hair: rgba(15, 23, 42, 0.13);
+    --border-strong: rgba(15, 23, 42, 0.24);
+    --text-primary: #0b111c;
+    --text-secondary: #475569;
+    --text-muted: #64748b;
+
+    --crimson: #c8101c;
+    --crimson-soft: rgba(200, 16, 28, 0.11);
+    --crimson-border: rgba(200, 16, 28, 0.45);
+
+    --accent: #0284c7;
+    --accent-soft: rgba(2, 132, 199, 0.12);
+    --accent-border: rgba(2, 132, 199, 0.45);
+
+    --ok: #15803d;
+    --ok-soft: rgba(21, 128, 61, 0.12);
+    --ok-border: rgba(21, 128, 61, 0.42);
+
+    --warn: #b45309;
+    --warn-soft: rgba(180, 83, 9, 0.12);
+    --warn-border: rgba(180, 83, 9, 0.45);
+
+    --track-arc: rgba(15, 23, 42, 0.12);
+    --tick-color: rgba(15, 23, 42, 0.42);
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  html, body {
+    width: 100%;
+    min-height: 100dvh;
+    background-color: var(--bg-ground);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    line-height: 1.3;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+  .shift-flash {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 95;
+    border: 4px solid var(--crimson);
+    background-color: rgba(230, 30, 42, 0.12);
+    opacity: 0;
+    transition: opacity 90ms ease;
+  }
+  .shift-flash.active { opacity: 1; }
+
+  .land-shell {
+    display: flex;
+    flex-direction: column;
+    min-height: 100dvh;
+    padding: max(6px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+    gap: 8px;
+  }
+
+  /* ================= TOP SLIM RAIL ================= */
+  .top-rail {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 6px;
+    border-radius: 12px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    flex-shrink: 0;
+  }
+
+  .rail-left {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+  }
+  .brand-title {
+    font-family: var(--font-display);
+    font-size: 15px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .brand-title b { color: var(--crimson); }
+
+  .ble-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    min-height: 36px;
+    padding: 4px 10px;
+    border-radius: 99px;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--border-hair);
+    color: var(--text-secondary);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+  }
+  .ble-btn.ok { background-color: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+  .ble-btn.warn { background-color: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+  .ble-btn.info { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .ble-btn svg { width: 13px; height: 13px; }
+
+  .alert-inline {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--crimson);
+    background-color: var(--crimson-soft);
+    border: 1px solid var(--crimson-border);
+    padding: 4px 9px;
+    border-radius: 99px;
+    white-space: nowrap;
+  }
+  .alert-inline.visible { display: inline-flex; }
+
+  .rail-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+
+  .nav-pill {
+    min-height: 36px;
+    padding: 5px 10px;
+    border-radius: 9px;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--border-hair);
+    color: var(--text-primary);
+    font-family: var(--font-sans);
+    font-size: 12px;
+    font-weight: 600;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+
+  .tool-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 38px;
+    min-height: 38px;
+    border-radius: 9px;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--border-hair);
+    color: var(--text-primary);
+    cursor: pointer;
+    transition: background-color 140ms ease, border-color 140ms ease;
+  }
+  .tool-btn.active { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .tool-btn svg { width: 17px; height: 17px; }
+
+  /* ================= 3-COLUMN COCKPIT BODY ================= */
+  .cockpit-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: minmax(175px, 1.05fr) minmax(240px, 1.5fr) minmax(185px, 1.1fr);
+    gap: 10px;
+    min-height: 0;
+    align-items: stretch;
+  }
+
+  @media (max-width: 680px) {
+    .cockpit-grid {
+      grid-template-columns: 1fr;
+    }
+    .rail-nav-group { display: none; }
+  }
+
+  .wing-col {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+  }
+
+  .sensor-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .sensor-card {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .sensor-card.warn { background-color: var(--warn-soft); border-color: var(--warn-border); }
+  .sensor-card.err { background-color: var(--crimson-soft); border-color: var(--crimson-border); }
+  .sensor-lbl { font-size: 11px; color: var(--text-secondary); font-weight: 600; }
+  .sensor-val { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; }
+  .sensor-sub { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 10px; color: var(--text-secondary); }
+
+  .bar-panel {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+  .bar-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-family: var(--font-mono);
+    font-size: 11px;
+    font-weight: 700;
+  }
+  .bar-lbl { width: 36px; color: var(--text-secondary); }
+  .bar-track {
+    flex: 1;
+    height: 8px;
+    border-radius: 99px;
+    background-color: var(--bg-inset);
+    border: 1px solid var(--border-hair);
+    overflow: hidden;
+  }
+  .bar-fill { height: 100%; width: 0%; background-color: var(--accent); transition: width 70ms linear; }
+  .bar-fill.load { background-color: var(--ok); }
+  .bar-num { width: 34px; text-align: right; font-variant-numeric: tabular-nums; }
+
+  /* Center Instrument Stage */
+  .center-stage {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    border-radius: 16px;
+    padding: 8px 12px;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .led-bar {
+    width: 100%;
+    display: grid;
+    grid-template-columns: repeat(16, minmax(0, 1fr));
+    gap: 3px;
+  }
+  .led-seg {
+    height: 7px;
+    border-radius: 3px;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--border-hair);
+  }
+  .led-seg.on-ok { background-color: var(--ok); border-color: var(--ok); }
+  .led-seg.on-accent { background-color: var(--accent); border-color: var(--accent); }
+  .led-seg.on-warn { background-color: var(--warn); border-color: var(--warn); }
+  .led-seg.on-red { background-color: var(--crimson); border-color: var(--crimson); }
+
+  .dial-box {
+    position: relative;
+    width: 100%;
+    max-width: 280px;
+    aspect-ratio: 1.25 / 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .dial-svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .dial-center {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding-top: 12px;
+    pointer-events: none;
+  }
+  .speed-num {
+    font-family: var(--font-display);
+    font-variant-numeric: tabular-nums;
+    font-size: clamp(46px, 7vw, 66px);
+    font-weight: 700;
+    line-height: 0.92;
+  }
+  .speed-unit { font-family: var(--font-mono); font-size: 11px; font-weight: 700; color: var(--text-secondary); }
+  .rpm-num { margin-top: 4px; font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 14px; font-weight: 700; color: var(--accent); }
+  .state-chip {
+    margin-top: 4px;
+    padding: 3px 10px;
+    border-radius: 99px;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--border-hair);
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-secondary);
+  }
+  .state-chip.ok { background-color: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+  .state-chip.warn { background-color: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+  .state-chip.err { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
+  .state-chip.info { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+
+  /* Right Wing Controls & Trip */
+  .trip-box {
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    border-radius: 12px;
+    padding: 8px 10px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .trip-meta { display: flex; flex-direction: column; gap: 2px; }
+  .trip-dist { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 15px; font-weight: 700; }
+  .trip-sub { font-family: var(--font-mono); font-variant-numeric: tabular-nums; font-size: 11px; color: var(--text-secondary); }
+  .trip-btn {
+    min-height: 40px;
+    padding: 6px 12px;
+    border-radius: 9px;
+    background-color: var(--bg-raised);
+    border: 1px solid var(--border-strong);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .trip-btn.recording { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
+
+  .ctrl-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px;
+  }
+  .ctrl-btn {
+    min-height: 44px;
+    padding: 6px 8px;
+    border-radius: 10px;
+    background-color: var(--bg-surface);
+    border: 1px solid var(--border-hair);
+    color: var(--text-primary);
+    font-size: 12px;
+    font-weight: 700;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+  }
+  .ctrl-btn.active { background-color: var(--accent-soft); border-color: var(--accent-border); color: var(--accent); }
+  .ctrl-btn.crimson { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
+  .ctrl-sub { font-family: var(--font-mono); font-size: 10px; color: var(--text-secondary); }
+
+  .throttle-btn {
+    display: none;
+    width: 100%;
+    min-height: 44px;
+    border-radius: 10px;
+    background-color: var(--crimson-soft);
+    border: 1px solid var(--crimson-border);
+    color: var(--crimson);
+    font-family: var(--font-display);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .throttle-btn.visible { display: block; }
+  .throttle-btn.pressed { background-color: var(--crimson); color: #ffffff; }
+
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+  }
+</style>
+</head>
+<body>
+<div class="shift-flash" id="shiftFlashOverlay" aria-hidden="true"></div>
+
+<div class="land-shell">
+  <header class="top-rail">
+    <div class="rail-left">
+      <div class="brand-title">AB<b>125</b> TFT</div>
+      <button type="button" class="ble-btn" id="btnBleConnect">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M6.5 6.5l11 11L12 23V1l5.5 5.5-11 11"/></svg>
+        <span id="bleStatusTxt">OFFLINE</span>
+      </button>
+      <div class="alert-inline" id="alertInline"></div>
+    </div>
+
+    <div class="rail-right">
+      <div class="rail-nav-group">
+        <button type="button" class="nav-pill" data-nav="diagnostics">Chẩn đoán</button>
+        <button type="button" class="nav-pill" data-nav="drag">Drag</button>
+        <button type="button" class="nav-pill" data-nav="trips">Hành trình</button>
+        <button type="button" class="nav-pill" data-nav="settings">ESP32</button>
+      </div>
+      <button type="button" class="tool-btn" id="btnTheme" aria-label="Đổi giao diện Ngày hoặc Đêm" title="Ngày / Đêm">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+      </button>
+      <button type="button" class="tool-btn" id="btnAudio" aria-label="Tiếng pô giả lập" aria-pressed="false" title="Tiếng pô">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5"/><path d="M15.54 8.46a5 5 0 0 1 0 7.07"/></svg>
+      </button>
+      <button type="button" class="tool-btn" id="btnOrient" aria-label="Chuyển màn hình dọc" title="Xoay dọc">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="6" y="3" width="12" height="18" rx="2"/><path d="M12 18h.01"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="cockpit-grid">
+    <!-- LEFT WING -->
+    <section class="wing-col" aria-label="Cảm biến nhiệt độ và nạp">
+      <div class="sensor-grid">
+        <div class="sensor-card" id="cellEct">
+          <span class="sensor-lbl">Nước mát ECT</span>
+          <span class="sensor-val" id="valEct">--</span>
+          <span class="sensor-sub" id="subIat">IAT: --</span>
+        </div>
+        <div class="sensor-card" id="cellVolt">
+          <span class="sensor-lbl">Ắc quy Volt</span>
+          <span class="sensor-val" id="valVolt">--</span>
+          <span class="sensor-sub" id="subStand">Chống: --</span>
+        </div>
+        <div class="sensor-card">
+          <span class="sensor-lbl">Áp suất MAP</span>
+          <span class="sensor-val" id="valMap">--</span>
+          <span class="sensor-sub" id="subBaro">Baro: --</span>
+        </div>
+        <div class="sensor-card">
+          <span class="sensor-lbl">STFT / O2</span>
+          <span class="sensor-val" id="valStft">--</span>
+          <span class="sensor-sub" id="subO2">O2: --</span>
+        </div>
+      </div>
+
+      <div class="bar-panel">
+        <div class="bar-row"><span class="bar-lbl">TPS</span><div class="bar-track"><div class="bar-fill" id="tpsBarFill"></div></div><span class="bar-num" id="tpsSideVal">--</span></div>
+        <div class="bar-row"><span class="bar-lbl">LOAD</span><div class="bar-track"><div class="bar-fill load" id="loadBarFill"></div></div><span class="bar-num" id="loadSideVal">--</span></div>
+      </div>
+    </section>
+
+    <!-- CENTER STAGE -->
+    <section class="center-stage" aria-label="Đồng hồ trung tâm">
+      <div class="led-bar" id="ledBar" aria-hidden="true"></div>
+      <div class="dial-box">
+        <svg class="dial-svg" viewBox="0 0 260 208" aria-hidden="true">
+          <path id="tachTrack" fill="none" stroke="var(--track-arc)" stroke-width="14" stroke-linecap="round" />
+          <path id="tachRedlineZone" fill="none" stroke="rgba(230,30,42,0.32)" stroke-width="14" stroke-linecap="butt" />
+          <path id="tachFill" fill="none" stroke="var(--accent)" stroke-width="14" stroke-linecap="round" />
+          <g id="tachTicks"></g>
+          <g id="tachNeedleGroup"><line x1="130" y1="26" x2="130" y2="8" stroke="var(--crimson)" stroke-width="4" stroke-linecap="round" /></g>
+        </svg>
+        <div class="dial-center">
+          <div class="speed-num" id="valSpeed">--</div>
+          <div class="speed-unit" id="lblSpeedUnit">km/h</div>
+          <div class="rpm-num" id="valRpm">-- RPM</div>
+          <div class="state-chip" id="stateChip">Chờ kết nối</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- RIGHT WING -->
+    <section class="wing-col" aria-label="Phun xăng và điều khiển ESP32">
+      <div class="sensor-grid">
+        <div class="sensor-card">
+          <span class="sensor-lbl">Phun xăng Ti</span>
+          <span class="sensor-val" id="valTi">--</span>
+          <span class="sensor-sub" id="subIgn">Ign: --</span>
+        </div>
+        <div class="sensor-card">
+          <span class="sensor-lbl">Đỉnh tốc / FW</span>
+          <span class="sensor-val" id="tripMaxVal">--</span>
+          <span class="sensor-sub" id="fwTag">FW --</span>
+        </div>
+      </div>
+
+      <div class="trip-box">
+        <div class="trip-meta">
+          <span class="trip-dist" id="tripDistVal">0.00 km</span>
+          <span class="trip-sub" id="tripTimeVal">00:00</span>
+        </div>
+        <button type="button" class="trip-btn" id="btnTripToggle">Ghi Trip</button>
+      </div>
+
+      <div class="ctrl-grid">
+        <button type="button" class="ctrl-btn crimson" id="btnC4">Còi C4<span class="ctrl-sub">Phát loa</span></button>
+        <button type="button" class="ctrl-btn" id="btnStealth">Stealth<span class="ctrl-sub" id="subStealth">Tắt</span></button>
+        <button type="button" class="ctrl-btn" id="btnDsp">DSP EQ<span class="ctrl-sub" id="subDsp">Xuyên cốp</span></button>
+        <button type="button" class="ctrl-btn" id="btnDemo">Demo<span class="ctrl-sub" id="subDemo">Tắt</span></button>
+      </div>
+
+      <button type="button" class="throttle-btn" id="btnTestThrottle">GIỮ ĐỂ VẶN GA (DEMO)</button>
+    </section>
+  </main>
+</div>
+
+<script>
+(function () {
+  if (!window.AndroidDash) {
+    ['js/data_engine.js', 'js/ble_manager.js', 'js/trip_tracker.js'].forEach((src) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.defer = true;
+      s.onerror = () => {};
+      document.head.appendChild(s);
+    });
+  }
+
+  localStorage.setItem('moto_orient', 'landscape');
+  const DSP_NAMES = ['Xuyên cốp', 'Trong trẻo', 'Êm đêm', 'Raw Bypass'];
+  const MAX_RPM = 11000, START_DEG = -210, SWEEP_DEG = 240, CX = 130, CY = 116, R = 100;
+
+  const state = {
+    bleConnected: false, ecuConnected: false, hasReading: false, demoMode: false, demoHeld: false, demoStartTs: 0,
+    audioEnabled: false, stealthMode: false, dspProfile: 0, fwVersion: 0, honda72Mode: false,
+    unitSpeed: localStorage.getItem('unit_speed') || 'kmh',
+    unitTemp: localStorage.getItem('unit_temp') || 'c',
+    rpm: null, dispRpm: 0, speed: null, dispSpeed: 0, ect: null, iat: null, tps: null,
+    mapKpa: null, baroKpa: null, volt: null, o2: null, stft: null, engineLoad: null,
+    ignitionTiming: null, injectorTi: null, sideStandDown: false, idlingStopActive: false,
+    dtcPresent: false, dtcCount: 0, lowBatt: false, chargeFault: false, coldEngine: false, overheat: false,
+    isTripRecording: false, tripKm: 0, liveTripElapsedMs: 0, tripMaxSpeed: 0, peakSpeed: 0
+  };
+
+  function polar(deg, r) { const rad = (deg * Math.PI) / 180; return [CX + r * Math.cos(rad), CY + r * Math.sin(rad)]; }
+  function arcPath(sDeg, eDeg, r) {
+    const [sx, sy] = polar(sDeg, r), [ex, ey] = polar(eDeg, r);
+    const large = Math.abs(eDeg - sDeg) > 180 ? 1 : 0;
+    return `M ${sx.toFixed(2)} ${sy.toFixed(2)} A ${r} ${r} 0 ${large} 1 ${ex.toFixed(2)} ${ey.toFixed(2)}`;
+  }
+
+  document.getElementById('tachTrack').setAttribute('d', arcPath(START_DEG, START_DEG + SWEEP_DEG, R));
+  document.getElementById('tachRedlineZone').setAttribute('d', arcPath(START_DEG + (9000 / MAX_RPM) * SWEEP_DEG, START_DEG + SWEEP_DEG, R));
+
+  const ticksG = document.getElementById('tachTicks');
+  for (let i = 0; i <= 22; i++) {
+    const deg = START_DEG + (i / 22) * SWEEP_DEG;
+    const maj = i % 2 === 0;
+    const [x1, y1] = polar(deg, R - 10), [x2, y2] = polar(deg, maj ? R - 19 : R - 14);
+    const l = document.createElementNS('http://www.w3.org/2000/svg', 'line');
+    l.setAttribute('x1', x1.toFixed(1)); l.setAttribute('y1', y1.toFixed(1));
+    l.setAttribute('x2', x2.toFixed(1)); l.setAttribute('y2', y2.toFixed(1));
+    l.setAttribute('stroke', i >= 18 ? 'var(--crimson)' : 'var(--tick-color)');
+    l.setAttribute('stroke-width', maj ? '2' : '1.2');
+    ticksG.appendChild(l);
+    if (maj) {
+      const [tx, ty] = polar(deg, R - 29);
+      const t = document.createElementNS('http://www.w3.org/2000/svg', 'text');
+      t.setAttribute('x', tx.toFixed(1)); t.setAttribute('y', (ty + 3.5).toFixed(1));
+      t.setAttribute('text-anchor', 'middle');
+      t.setAttribute('fill', (i / 2) >= 9 ? 'var(--crimson)' : 'var(--text-secondary)');
+      t.setAttribute('font-family', 'JetBrains Mono, monospace');
+      t.setAttribute('font-size', '10');
+      t.setAttribute('font-weight', '700');
+      t.textContent = String(i / 2);
+      ticksG.appendChild(t);
+    }
+  }
+
+  const ledBar = document.getElementById('ledBar'), ledSegs = [];
+  for (let i = 0; i < 16; i++) { const d = document.createElement('div'); d.className = 'led-seg'; ledBar.appendChild(d); ledSegs.push(d); }
+
+  document.getElementById('btnTheme').addEventListener('click', () => {
+    const next = document.documentElement.dataset.theme === 'light' ? 'dark' : 'light';
+    document.documentElement.dataset.theme = next;
+    document.documentElement.classList.toggle('light-theme', next === 'light');
+    localStorage.setItem('moto_theme', next);
+    localStorage.setItem('light_mode', next === 'light' ? 'true' : 'false');
+  });
+
+  window.setOrientPreference = (mode) => { if (mode) localStorage.setItem('moto_orient', mode); };
+  document.getElementById('btnOrient').addEventListener('click', () => {
+    localStorage.setItem('moto_orient', 'portrait');
+    if (window.AndroidDash && window.AndroidDash.setOrientationMode) window.AndroidDash.setOrientationMode('portrait');
+    else window.location.href = 'portrait.html';
+  });
+
+  document.querySelectorAll('[data-nav]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const k = btn.dataset.nav, b = window.AndroidDash;
+      if (b) {
+        if (k === 'diagnostics' && b.openDiagnostics) { b.openDiagnostics(); return; }
+        if (k === 'drag' && b.openDrag) { b.openDrag(); return; }
+        if (k === 'trips' && b.openTripHistory) { b.openTripHistory(); return; }
+        if (k === 'settings' && b.openSettings) { b.openSettings(); return; }
+      }
+      const m = { diagnostics: 'diagnostics.html', drag: 'drag.html', trips: 'trip_history.html', settings: 'settings.html' };
+      if (m[k]) window.location.href = m[k];
+    });
+  });
+
+  let audioCtx = null, osc1 = null, osc2 = null, lp = null, gain = null;
+  function initAudio() {
+    if (audioCtx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return;
+    audioCtx = new AC(); osc1 = audioCtx.createOscillator(); osc2 = audioCtx.createOscillator();
+    lp = audioCtx.createBiquadFilter(); gain = audioCtx.createGain();
+    osc1.type = 'sawtooth'; osc2.type = 'triangle'; lp.type = 'lowpass'; gain.gain.value = 0;
+    osc1.connect(lp); osc2.connect(lp); lp.connect(gain); gain.connect(audioCtx.destination);
+    osc1.start(); osc2.start();
+  }
+  document.getElementById('btnAudio').addEventListener('click', () => {
+    initAudio();
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+    state.audioEnabled = !state.audioEnabled;
+    document.getElementById('btnAudio').classList.toggle('active', state.audioEnabled);
+  });
+
+  async function writeControl(bytes) {
+    if (window.BLEManager && window.BLEManager.sendControlCommand) {
+      try { if (await window.BLEManager.sendControlCommand(bytes)) return true; } catch (e) {}
+    }
+    return false;
+  }
+
+  document.getElementById('btnBleConnect').addEventListener('click', async () => {
+    if (window.AndroidDash && window.AndroidDash.connectBle) { window.AndroidDash.connectBle(); return; }
+    if (window.BLEManager && window.BLEManager.isAvailable()) { try { await window.BLEManager.scanAndConnect(); } catch (e) {} }
+  });
+  document.getElementById('btnC4').addEventListener('click', () => {
+    if (window.AndroidDash && window.AndroidDash.triggerC4) window.AndroidDash.triggerC4(); else writeControl([0x43]);
+  });
+  document.getElementById('btnStealth').addEventListener('click', () => {
+    state.stealthMode = !state.stealthMode; updateCtrl();
+    if (window.AndroidDash && window.AndroidDash.setStealthMode) window.AndroidDash.setStealthMode(state.stealthMode);
+    else writeControl([0x4D, state.stealthMode ? 1 : 0]);
+  });
+  document.getElementById('btnDsp').addEventListener('click', () => {
+    state.dspProfile = (state.dspProfile + 1) % 4; updateCtrl();
+    if (window.AndroidDash && window.AndroidDash.setDspProfile) window.AndroidDash.setDspProfile(state.dspProfile);
+    else writeControl([0x46, state.dspProfile]);
+  });
+
+  const pad = document.getElementById('btnTestThrottle');
+  pad.addEventListener('mousedown', () => { state.demoHeld = true; pad.classList.add('pressed'); });
+  pad.addEventListener('mouseup', () => { state.demoHeld = false; pad.classList.remove('pressed'); });
+  pad.addEventListener('mouseleave', () => { state.demoHeld = false; pad.classList.remove('pressed'); });
+  pad.addEventListener('touchstart', (e) => { e.preventDefault(); state.demoHeld = true; pad.classList.add('pressed'); }, { passive: false });
+  pad.addEventListener('touchend', () => { state.demoHeld = false; pad.classList.remove('pressed'); });
+
+  function setDemo(on) {
+    state.demoMode = !!on;
+    if (on) { state.demoStartTs = performance.now(); state.hasReading = true; }
+    else if (!state.bleConnected) { state.hasReading = false; state.rpm = null; state.speed = null; }
+    updateCtrl();
+  }
+  document.getElementById('btnDemo').addEventListener('click', () => {
+    const next = !state.demoMode;
+    setDemo(next);
+    if (window.AndroidDash && window.AndroidDash.setDemoMode) window.AndroidDash.setDemoMode(next);
+  });
+
+  document.getElementById('btnTripToggle').addEventListener('click', () => {
+    if (window.AndroidDash && window.AndroidDash.toggleTrip) { window.AndroidDash.toggleTrip(); return; }
+    if (window.TripTracker) {
+      if (window.TripTracker.isRecording()) {
+        const id = window.TripTracker.stop(); state.isTripRecording = false; updateTripBtn();
+        if (id) window.location.href = `trip_result.html?id=${id}`;
+      } else { window.TripTracker.start(); state.isTripRecording = true; updateTripBtn(); }
+    }
+  });
+  function updateTripBtn() {
+    const b = document.getElementById('btnTripToggle');
+    b.classList.toggle('recording', state.isTripRecording);
+    b.textContent = state.isTripRecording ? 'Dừng Trip' : 'Ghi Trip';
+  }
+  function updateCtrl() {
+    document.getElementById('btnStealth').classList.toggle('active', state.stealthMode);
+    document.getElementById('subStealth').textContent = state.stealthMode ? 'Bật' : 'Tắt';
+    document.getElementById('subDsp').textContent = DSP_NAMES[state.dspProfile] || 'Xuyên cốp';
+    document.getElementById('btnDemo').classList.toggle('active', state.demoMode);
+    document.getElementById('subDemo').textContent = state.demoMode ? 'Bật' : 'Tắt';
+    pad.classList.toggle('visible', state.demoMode);
+  }
+
+  window.updateFromNative = function (p) {
+    if (!p) return;
+    state.bleConnected = Boolean(p.bleConnected);
+    state.ecuConnected = Boolean(p.ecuConnected);
+    state.hasReading = Boolean(p.hasReading || p.bleConnected);
+    if (typeof p.demoMode === 'boolean' && !p.bleConnected) state.demoMode = p.demoMode;
+    if (p.bleConnected) state.demoMode = false;
+    if (typeof p.unitSpeed === 'string') state.unitSpeed = p.unitSpeed;
+    if (typeof p.unitTemp === 'string') state.unitTemp = p.unitTemp;
+    if (typeof p.fwVersion === 'number' && p.fwVersion > 0) state.fwVersion = p.fwVersion;
+    if (typeof p.stealthMode === 'boolean') state.stealthMode = p.stealthMode;
+    if (typeof p.dspProfile === 'number') state.dspProfile = p.dspProfile;
+
+    if (state.bleConnected || state.hasReading) {
+      state.rpm = typeof p.rpm === 'number' ? p.rpm : null;
+      state.speed = typeof p.speed === 'number' ? p.speed : null;
+      state.ect = typeof p.ect === 'number' ? p.ect : null;
+      state.iat = typeof p.iat === 'number' ? p.iat : null;
+      state.tps = typeof p.tps === 'number' ? p.tps : null;
+      state.mapKpa = typeof p.mapKpa === 'number' ? p.mapKpa : null;
+      state.baroKpa = typeof p.baroKpa === 'number' ? p.baroKpa : 101;
+      state.volt = typeof p.volt === 'number' ? p.volt : null;
+      state.o2 = typeof p.o2 === 'number' ? p.o2 : null;
+      state.stft = typeof p.stft === 'number' ? p.stft : null;
+      state.engineLoad = typeof p.engineLoad === 'number' ? p.engineLoad : null;
+      state.ignitionTiming = typeof p.ignitionTiming === 'number' ? p.ignitionTiming : null;
+      state.injectorTi = typeof p.injectorTi === 'number' ? p.injectorTi : null;
+    }
+    state.sideStandDown = Boolean(p.sideStandDown);
+    state.idlingStopActive = Boolean(p.idlingStopActive);
+    state.dtcPresent = Boolean(p.dtcPresent);
+    state.dtcCount = typeof p.dtcCount === 'number' ? p.dtcCount : 0;
+    state.lowBatt = Boolean(p.lowBatt);
+    state.chargeFault = Boolean(p.chargeFault);
+    state.coldEngine = Boolean(p.coldEngine);
+    state.overheat = Boolean(p.overheat);
+    state.honda72Mode = Boolean(p.honda72Mode);
+    state.isTripRecording = Boolean(p.isTripRecording);
+    if (typeof p.tripKm === 'number') state.tripKm = p.tripKm;
+    if (typeof p.liveTripElapsedMs === 'number') state.liveTripElapsedMs = p.liveTripElapsedMs;
+    if (typeof p.liveTripMaxSpeed === 'number') state.tripMaxSpeed = p.liveTripMaxSpeed;
+    updateTripBtn(); updateCtrl();
+  };
+
+  window.addEventListener('ble_telemetry', (e) => {
+    const d = e.detail; if (!d) return;
+    state.bleConnected = true; state.hasReading = true;
+    state.rpm = d.rpm; state.speed = d.speed; state.ect = d.ect; state.tps = d.tps;
+    state.volt = d.volt; state.iat = d.iat; state.o2 = d.o2; state.mapKpa = d.map;
+    state.stft = d.stft; state.baroKpa = d.baro; state.engineLoad = d.engineLoad;
+    state.ignitionTiming = d.ignitionTiming; state.injectorTi = d.injectorTi;
+    state.ecuConnected = d.ecuConnected; state.dtcPresent = d.dtcPresent;
+    state.sideStandDown = d.sideStandDown; state.idlingStopActive = d.idlingStopActive;
+    state.fwVersion = d.fwVersion || state.fwVersion;
+  });
+
+  function renderFrame(now) {
+    if (state.demoMode && !state.bleConnected) {
+      if (state.demoHeld) {
+        state.tps = Math.min(100, (state.tps || 15) + 6);
+        state.rpm = Math.min(10400, (state.rpm || 1550) + 210);
+        state.speed = Math.min(118, Math.max(0, ((state.rpm - 2800) / 7600) * 116));
+      } else {
+        const w = 0.5 + 0.5 * Math.sin((now - state.demoStartTs) / 880);
+        state.rpm = (state.rpm ?? 1550) * 0.9 + (1550 + w * 6800) * 0.1;
+        state.tps = Math.round(8 + w * 76);
+        state.speed = Math.max(0, Math.round(((state.rpm - 2600) / 7800) * 105));
+      }
+      state.ect = 86; state.iat = 34; state.volt = 14.1; state.mapKpa = Math.round(29 + (state.tps / 100) * 62);
+      state.baroKpa = 101; state.o2 = 0.5; state.stft = 1; state.engineLoad = Math.round(18 + (state.tps / 100) * 72);
+      state.ignitionTiming = Math.round(12 + (state.tps / 100) * 20); state.injectorTi = Math.round(1850 + (state.tps / 100) * 2900);
+      if (state.speed > state.tripMaxSpeed) state.tripMaxSpeed = state.speed;
+    }
+
+    const live = state.bleConnected || state.hasReading || state.demoMode;
+    const rawRpm = (live && typeof state.rpm === 'number') ? state.rpm : 0;
+    const rawSpd = (live && typeof state.speed === 'number') ? state.speed : 0;
+    state.dispRpm += (rawRpm - state.dispRpm) * 0.25;
+    state.dispSpeed += (rawSpd - state.dispSpeed) * 0.25;
+    const frac = Math.min(1, Math.max(0, state.dispRpm / MAX_RPM));
+
+    const elFill = document.getElementById('tachFill');
+    elFill.setAttribute('d', arcPath(START_DEG, START_DEG + Math.max(0.5, frac * SWEEP_DEG), R));
+    elFill.setAttribute('stroke', state.dispRpm >= 9000 ? 'var(--crimson)' : (state.dispRpm >= 7000 ? 'var(--warn)' : 'var(--accent)'));
+    document.getElementById('tachNeedleGroup').setAttribute('transform', `rotate(${((START_DEG + 90) + frac * SWEEP_DEG).toFixed(1)} ${CX} ${CY})`);
+
+    const lit = live ? Math.round(frac * 16) : 0;
+    for (let i = 0; i < 16; i++) {
+      ledSegs[i].className = 'led-seg' + (i < lit ? (i >= 12 ? ' on-red' : (i >= 9 ? ' on-warn' : (i >= 5 ? ' on-accent' : ' on-ok'))) : '');
+    }
+    document.getElementById('shiftFlashOverlay').classList.toggle('active', live && rawRpm >= 9500 && Math.floor(now / 120) % 2 === 0);
+
+    const isMph = state.unitSpeed === 'mph';
+    document.getElementById('lblSpeedUnit').textContent = isMph ? 'mph' : 'km/h';
+    document.getElementById('valSpeed').textContent = (live && typeof state.speed === 'number')
+      ? String(isMph ? Math.round(state.dispSpeed * 0.621371) : Math.round(state.dispSpeed)) : '--';
+    document.getElementById('valRpm').textContent = live ? `${Math.round(rawRpm).toLocaleString('en-US')} RPM` : '-- RPM';
+
+    const chip = document.getElementById('stateChip');
+    chip.className = 'state-chip' + (live ? (state.dtcPresent || state.overheat ? ' err' : (state.sideStandDown ? ' warn' : (state.demoMode ? ' info' : ' ok'))) : '');
+    chip.textContent = live ? (state.dtcPresent ? 'Lỗi DTC' : (state.sideStandDown ? 'Chống hạ' : (state.idlingStopActive ? 'Idling Stop' : (state.demoMode ? 'Demo' : 'Sẵn sàng')))) : 'Chờ kết nối';
+
+    const bleBtn = document.getElementById('btnBleConnect');
+    bleBtn.className = 'ble-btn' + (state.bleConnected ? (state.ecuConnected ? ' ok' : ' warn') : (state.demoMode ? ' info' : ''));
+    document.getElementById('bleStatusTxt').textContent = state.bleConnected ? (state.ecuConnected ? 'ONLINE' : 'BLE WAIT') : (state.demoMode ? 'DEMO' : 'OFFLINE');
+
+    const tpsPct = (live && typeof state.tps === 'number') ? Math.round(state.tps) : 0;
+    const loadPct = (live && typeof state.engineLoad === 'number') ? Math.round(state.engineLoad) : 0;
+    document.getElementById('tpsBarFill').style.width = `${tpsPct}%`;
+    document.getElementById('tpsSideVal').textContent = live && typeof state.tps === 'number' ? `${tpsPct}%` : '--';
+    document.getElementById('loadBarFill').style.width = `${loadPct}%`;
+    document.getElementById('loadSideVal').textContent = live && typeof state.engineLoad === 'number' ? `${loadPct}%` : '--';
+
+    document.getElementById('valEct').textContent = live && typeof state.ect === 'number' ? `${Math.round(state.ect)}°C` : '--';
+    document.getElementById('subIat').textContent = live && typeof state.iat === 'number' ? `IAT: ${Math.round(state.iat)}°C` : 'IAT: --';
+    document.getElementById('valVolt').textContent = live && typeof state.volt === 'number' ? `${state.volt.toFixed(1)}V` : '--';
+    document.getElementById('subStand').textContent = live ? (state.sideStandDown ? 'Chống: Hạ' : 'Chống: Gạt') : 'Chống: --';
+    document.getElementById('valMap').textContent = live && typeof state.mapKpa === 'number' ? `${Math.round(state.mapKpa)} kPa` : '--';
+    document.getElementById('subBaro').textContent = live && typeof state.baroKpa === 'number' ? `Baro: ${state.baroKpa}` : 'Baro: --';
+    document.getElementById('valStft').textContent = live && typeof state.stft === 'number' ? `${state.stft >= 0 ? '+' : ''}${state.stft}%` : '--';
+    document.getElementById('subO2').textContent = live && typeof state.o2 === 'number' ? `O2: ${state.o2.toFixed(2)}V` : 'O2: --';
+
+    if (live && typeof state.injectorTi === 'number' && state.injectorTi > 0) {
+      document.getElementById('valTi').textContent = `${(state.injectorTi > 50 ? state.injectorTi / 1000 : state.injectorTi).toFixed(2)} ms`;
+    } else document.getElementById('valTi').textContent = '--';
+    document.getElementById('subIgn').textContent = live && typeof state.ignitionTiming === 'number' ? `Ign: ${Math.round(state.ignitionTiming)}°` : 'Ign: --';
+
+    document.getElementById('tripDistVal').textContent = `${Number(state.tripKm || 0).toFixed(2)} km`;
+    const ts = Math.floor(Math.max(0, state.liveTripElapsedMs) / 1000);
+    document.getElementById('tripTimeVal').textContent = `${String(Math.floor(ts / 60)).padStart(2, '0')}:${String(ts % 60).padStart(2, '0')}`;
+    document.getElementById('tripMaxVal').textContent = state.tripMaxSpeed > 0 ? `${Math.round(state.tripMaxSpeed)} km/h` : '--';
+    document.getElementById('fwTag').textContent = state.fwVersion ? `FW v${(state.fwVersion / 10).toFixed(1)}` : 'ESP32 v3';
+
+    const al = document.getElementById('alertInline');
+    const warns = [];
+    if (live && state.dtcPresent) warns.push('DTC');
+    if (live && state.overheat) warns.push('Quá nhiệt');
+    if (live && state.lowBatt) warns.push('Bình yếu');
+    if (live && state.sideStandDown) warns.push('Chân chống');
+    al.textContent = warns.join(' · ');
+    al.classList.toggle('visible', warns.length > 0);
+
+    if (audioCtx && gain) {
+      if (!state.audioEnabled || rawRpm < 400) gain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+      else {
+        const hz = Math.max(24, (rawRpm / 60) * 0.52);
+        osc1.frequency.setTargetAtTime(hz, audioCtx.currentTime, 0.03);
+        osc2.frequency.setTargetAtTime(hz * 2.01, audioCtx.currentTime, 0.03);
+        lp.frequency.setTargetAtTime(220 + (rawRpm / 11000) * 1600, audioCtx.currentTime, 0.04);
+        gain.gain.setTargetAtTime(0.055, audioCtx.currentTime, 0.05);
+      }
+    }
+    requestAnimationFrame(renderFrame);
+  }
+
+  updateCtrl();
+  requestAnimationFrame(renderFrame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Honda Air Blade 125 · Super Dash</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#07090d">
+<script>
+  if ('caches' in window) caches.keys().then((n) => n.forEach((k) => caches.delete(k)));
+  if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((r) => r.forEach((x) => x.unregister()));
+
+  const urlParams = new URLSearchParams(window.location.search);
+  const requestedOrient = urlParams.get('theme') || urlParams.get('mode');
+  if (requestedOrient === 'portrait' || requestedOrient === 'landscape') {
+    localStorage.setItem('moto_orient', requestedOrient);
+  }
+
+  const isPortraitScreen = window.innerHeight >= window.innerWidth;
+  const savedOrient = localStorage.getItem('moto_orient') || localStorage.getItem('theme');
+  const pages = {
+    portrait: 'portrait.html',
+    landscape: 'landscape.html',
+    sport: 'race.html',
+    daily: 'daily.html',
+    classic: 'classic.html',
+    crazy: 'crazy.html'
+  };
+  const targetPage = pages[savedOrient] || (isPortraitScreen ? 'portrait.html' : 'landscape.html');
+  window.location.replace(targetPage);
+</script>
+<style>
+  body {
+    margin: 0;
+    min-height: 100dvh;
+    background-color: #07090d;
+    color: #f4f6fa;
+    font-family: system-ui, -apple-system, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    padding: 24px;
+    text-align: center;
+  }
+  a {
+    color: #38bdf8;
+    text-decoration: none;
+    font-weight: 700;
+    padding: 10px 18px;
+    border-radius: 10px;
+    border: 1px solid rgba(56, 189, 248, 0.45);
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+  }
+  .links { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+</style>
+</head>
+<body>
+  <p>Đang mở buồng lái Honda Air Blade 125...</p>
+  <div class="links">
+    <a href="portrait.html">Cockpit Dọc</a>
+    <a href="landscape.html">Cockpit Ngang</a>
+  </div>
+</body>
+</html>

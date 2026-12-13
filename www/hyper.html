@@ -1,0 +1,645 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<title>Hyper Superbike Dashboard - AirBlade 125</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@700;800;900&family=Rajdhani:wght@600;700;800&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-black: #05070a;
+    --cyan: #00f3ff;
+    --cyan-dim: #005f66;
+    --cyan-glow: rgba(0, 243, 255, 0.45);
+    --red: #ff1e38;
+    --red-glow: rgba(255, 30, 56, 0.6);
+    --yellow: #ffb700;
+    --green: #00ff66;
+    --text-dim: #5c6b7d;
+    --card-bg: rgba(12, 17, 24, 0.85);
+    --border-angle: rgba(255, 255, 255, 0.08);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-user-select: none; }
+  
+  body {
+    background: var(--bg-black);
+    color: #fff;
+    font-family: 'Rajdhani', sans-serif;
+    overflow: hidden;
+    width: 100vw;
+    height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  /* CARBON WEAVE BACKGROUND BEZEL */
+  #bezel {
+    position: relative;
+    width: 100%;
+    max-width: 960px;
+    height: 100%;
+    max-height: 540px;
+    background: 
+      radial-gradient(ellipse at 50% 40%, rgba(0, 40, 60, 0.25) 0%, rgba(0,0,0,0.95) 75%),
+      repeating-linear-gradient(45deg, #0c0f14 0px, #0c0f14 2px, #06080b 2px, #06080b 6px);
+    border: 3px solid #1a222d;
+    border-radius: 18px;
+    box-shadow: 0 0 50px rgba(0,0,0,0.9), inset 0 0 25px rgba(0, 243, 255, 0.08);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 16px 26px 14px 26px;
+    overflow: hidden;
+  }
+
+  /* TOP SHIFT LIGHT HOUSING */
+  .shift-housing {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    gap: 8px;
+    position: absolute;
+    top: 6px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: #090d12;
+    padding: 4px 22px;
+    border-radius: 0 0 12px 12px;
+    border: 1px solid #1f2a37;
+    border-top: none;
+    z-index: 10;
+  }
+  .shift-segment {
+    width: 18px;
+    height: 6px;
+    background: #18202a;
+    transform: skewX(-25deg);
+    border-radius: 1px;
+    transition: all 0.06s;
+  }
+  .shift-segment.active-amber { background: var(--yellow); box-shadow: 0 0 10px var(--yellow); }
+  .shift-segment.active-red { background: var(--red); box-shadow: 0 0 12px var(--red); }
+  .shift-segment.flash {
+    background: #ffffff !important;
+    box-shadow: 0 0 16px #ffffff, 0 0 28px var(--red) !important;
+  }
+
+  /* HEADER BAR */
+  .header-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    width: 100%;
+    margin-top: 10px;
+    z-index: 2;
+  }
+  .mode-indicator {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 20px;
+    font-weight: 900;
+    color: var(--cyan);
+    letter-spacing: 2px;
+    text-shadow: 0 0 12px var(--cyan-glow);
+  }
+  .sub-status {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--text-dim);
+    letter-spacing: 1px;
+    margin-top: 2px;
+  }
+  .btn-ble {
+    background: rgba(0, 243, 255, 0.08);
+    border: 1px solid var(--cyan);
+    color: var(--cyan);
+    padding: 4px 14px;
+    font-size: 12px;
+    font-weight: 800;
+    font-family: 'Orbitron', sans-serif;
+    letter-spacing: 1px;
+    cursor: pointer;
+    clip-path: polygon(10px 0%, 100% 0%, calc(100% - 10px) 100%, 0% 100%);
+    transition: all 0.2s;
+  }
+  .btn-ble:hover { background: var(--cyan); color: #000; }
+  .btn-ble.connected { background: rgba(0, 255, 102, 0.2); border-color: var(--green); color: var(--green); }
+
+  /* TACHOMETER SEGMENTED BAR */
+  .tacho-container {
+    position: relative;
+    width: 100%;
+    margin-top: 6px;
+    z-index: 2;
+  }
+  svg#tachoSvg {
+    width: 100%;
+    height: 72px;
+    overflow: visible;
+  }
+  .rpm-digital-box {
+    position: absolute;
+    right: 6px;
+    bottom: -18px;
+    font-family: 'Orbitron', sans-serif;
+    font-size: 15px;
+    font-weight: 800;
+    color: var(--cyan);
+  }
+  .rpm-digital-box span { font-size: 22px; font-weight: 900; }
+
+  /* CENTER STAGE: GEAR & SPEED */
+  .main-stage {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+    padding: 0 10px;
+    margin-top: -10px;
+    z-index: 2;
+  }
+
+  .left-pod {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+  /* GEAR INDICATOR BOX */
+  .gear-box {
+    width: 90px;
+    height: 120px;
+    background: #080d14;
+    border: 2px solid #1a2936;
+    border-left: 4px solid var(--cyan);
+    clip-path: polygon(0 0, 100% 0, 100% 85%, 80% 100%, 0 100%);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    box-shadow: inset 0 0 20px rgba(0, 243, 255, 0.1);
+  }
+  .gear-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 82px;
+    font-weight: 900;
+    line-height: 0.85;
+    color: var(--cyan);
+    text-shadow: 0 0 25px var(--cyan-glow);
+  }
+  .gear-label {
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 2px;
+    color: var(--text-dim);
+    margin-top: 6px;
+  }
+
+  /* SPEED CLUSTER */
+  .speed-box {
+    display: flex;
+    align-items: baseline;
+    gap: 8px;
+  }
+  .speed-num {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 150px;
+    font-weight: 900;
+    line-height: 0.85;
+    letter-spacing: -6px;
+    color: #ffffff;
+    text-shadow: 0 0 35px var(--cyan-glow);
+  }
+  .speed-unit {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    color: var(--text-dim);
+    letter-spacing: 2px;
+  }
+
+  /* RIGHT POD: FUEL & STATUS ICONS */
+  .right-pod {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 12px;
+  }
+  .fuel-indicator {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: #090e15;
+    padding: 8px 14px;
+    border: 1px solid #16202c;
+    border-radius: 6px;
+  }
+  .fuel-icon {
+    width: 20px;
+    height: 20px;
+    fill: var(--cyan);
+  }
+  .fuel-bars {
+    display: flex;
+    gap: 4px;
+  }
+  .fuel-bar {
+    width: 8px;
+    height: 24px;
+    background: #19232f;
+    transform: skewX(-20deg);
+    border-radius: 1px;
+  }
+  .fuel-bar.active { background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+  .fuel-bar.active-warn { background: var(--yellow); box-shadow: 0 0 8px var(--yellow); }
+  .fuel-bar.active-crit { background: var(--red); box-shadow: 0 0 10px var(--red); }
+
+  .status-badges {
+    display: flex;
+    gap: 10px;
+  }
+  .badge-icon {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 13px;
+    font-weight: 800;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid #1c2734;
+    color: var(--text-dim);
+  }
+  .badge-icon.lit-green { color: var(--green); border-color: var(--green); text-shadow: 0 0 8px var(--green); }
+  .badge-icon.lit-red { color: var(--red); border-color: var(--red); text-shadow: 0 0 10px var(--red); }
+
+  /* BOTTOM TELEMETRY BAR */
+  .bottom-bar {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    border-top: 1px solid #131c26;
+    padding-top: 10px;
+    z-index: 2;
+  }
+  .metric-item {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .metric-tag {
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 1.5px;
+    color: var(--text-dim);
+  }
+  .metric-readout {
+    font-family: 'Orbitron', sans-serif;
+    font-size: 22px;
+    font-weight: 800;
+    color: #fff;
+  }
+  .metric-readout span {
+    font-size: 13px;
+    color: var(--text-dim);
+    font-weight: 600;
+  }
+
+  /* SIMULATION CONTROLS */
+  .sim-controls {
+    display: flex;
+    gap: 8px;
+  }
+  .sim-btn {
+    background: transparent;
+    border: 1px solid #233040;
+    color: var(--text-dim);
+    font-size: 10px;
+    font-weight: 700;
+    font-family: 'Orbitron', sans-serif;
+    padding: 4px 10px;
+    cursor: pointer;
+    border-radius: 3px;
+  }
+  .sim-btn.active { color: var(--cyan); border-color: var(--cyan); }
+</style>
+</head>
+<body>
+
+<div id="bezel">
+  <!-- TOP SHIFT LIGHTS (6 MOTOGP TRAPEZOIDS) -->
+  <div class="shift-housing">
+    <div class="shift-segment" id="s1"></div>
+    <div class="shift-segment" id="s2"></div>
+    <div class="shift-segment" id="s3"></div>
+    <div class="shift-segment" id="s4"></div>
+    <div class="shift-segment" id="s5"></div>
+    <div class="shift-segment" id="s6"></div>
+  </div>
+
+  <!-- HEADER -->
+  <div class="header-bar">
+    <div>
+      <div class="mode-indicator">SPORT RACING</div>
+      <div class="sub-status">HONDA AIRBLADE 125 ? K-LINE FAST INIT</div>
+    </div>
+    <button class="btn-ble" id="btnConnect">KẾT NỐI BLE</button>
+  </div>
+
+  <!-- ANGLED TACHOMETER (CANVAS / SVG HYPER SLITS) -->
+  <div class="tacho-container">
+    <svg id="tachoSvg" viewBox="0 0 900 70">
+      <!-- 50 slanted bar segments generated via JS -->
+      <g id="tachoSegments"></g>
+      <!-- Scale Labels -->
+      <text x="30" y="65" fill="#4a5a6a" font-family="Orbitron" font-size="11" font-weight="700">0</text>
+      <text x="140" y="65" fill="#4a5a6a" font-family="Orbitron" font-size="11" font-weight="700">2</text>
+      <text x="250" y="65" fill="#4a5a6a" font-family="Orbitron" font-size="11" font-weight="700">4</text>
+      <text x="360" y="65" fill="#4a5a6a" font-family="Orbitron" font-size="11" font-weight="700">6</text>
+      <text x="470" y="65" fill="#4a5a6a" font-family="Orbitron" font-size="11" font-weight="700">8</text>
+      <text x="580" y="65" fill="#4a5a6a" font-family="Orbitron" font-size="11" font-weight="700">10</text>
+      <text x="690" y="65" fill="#ff1e38" font-family="Orbitron" font-size="11" font-weight="800">12</text>
+      <text x="800" y="65" fill="#ff1e38" font-family="Orbitron" font-size="11" font-weight="800">14,000</text>
+    </svg>
+    <div class="rpm-digital-box"><span id="rpmNum">0</span> RPM</div>
+  </div>
+
+  <!-- CENTER SPEED & GEAR -->
+  <div class="main-stage">
+    <div class="left-pod">
+      <div class="gear-box">
+        <div class="gear-num" id="gearNum">D</div>
+        <div class="gear-label">DRIVE</div>
+      </div>
+      <div class="speed-box">
+        <div class="speed-num" id="speedNum">0</div>
+        <div class="speed-unit">KM/H</div>
+      </div>
+    </div>
+
+    <!-- RIGHT STATUS & FUEL -->
+    <div class="right-pod">
+      <div class="status-badges">
+        <div class="badge-icon lit-green">READY</div>
+        <div class="badge-icon" id="dtcBadge">MIL: OK</div>
+      </div>
+      <div class="fuel-indicator">
+        <svg class="fuel-icon" viewBox="0 0 24 24"><path d="M19.77 7.23l.01-.01-3.72-3.72L15 4.56l2.11 2.11c-.94.36-1.61 1.26-1.61 2.33a2.5 2.5 0 0 0 2.5 2.5c.36 0 .69-.1.98-.28l1.45 1.45a3.99 3.99 0 0 1-5.43 5.43l-1.45-1.45a2.5 2.5 0 0 0-3.55 0L8.5 17.65V6c0-1.1-.9-2-2-2H3c-1.1 0-2 .9-2 2v14h10v-3.5l1.96-1.96a4.5 4.5 0 0 1 6.36 0l1.45 1.45a5.98 5.98 0 0 0 8.16-8.16l-2.16-2.16zM6 10H3V6h3v4z"/></svg>
+        <div class="fuel-bars" id="fuelBars">
+          <div class="fuel-bar active-crit"></div>
+          <div class="fuel-bar active-warn"></div>
+          <div class="fuel-bar active"></div>
+          <div class="fuel-bar active"></div>
+          <div class="fuel-bar active"></div>
+          <div class="fuel-bar active"></div>
+          <div class="fuel-bar active"></div>
+          <div class="fuel-bar active"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- BOTTOM TELEMETRY METRICS -->
+  <div class="bottom-bar">
+    <div class="metric-item">
+      <div class="metric-tag">T-WATER (ECT)</div>
+      <div class="metric-readout" id="ectNum">82<span> °C</span></div>
+    </div>
+    <div class="metric-item">
+      <div class="metric-tag">BATTERY VOLT</div>
+      <div class="metric-readout" id="voltNum">12.5<span> V</span></div>
+    </div>
+    <div class="metric-item">
+      <div class="metric-tag">THROTTLE (TPS)</div>
+      <div class="metric-readout" id="tpsNum">0<span> %</span></div>
+    </div>
+    <div class="metric-item">
+      <div class="metric-tag">INTAKE AIR (IAT)</div>
+      <div class="metric-readout" id="iatNum">34<span> °C</span></div>
+    </div>
+    
+    <div class="sim-controls">
+      <button class="sim-btn active" id="btnDemo">TEST GA (DEMO)</button>
+      <button class="sim-btn" id="btnFull">TOÀN MÀN HÌNH</button>
+    </div>
+  </div>
+</div>
+
+<script>
+  // ============================================================
+  //  BUILD ANGLED SLIT TACHOMETER (48 HYPER TRAPEZOID SLITS)
+  // ============================================================
+  const tachoGroup = document.getElementById('tachoSegments');
+  const TOTAL_SLITS = 48;
+  const slits = [];
+
+  for (let i = 0; i < TOTAL_SLITS; i++) {
+    // Angled path trapezoid
+    const x = 20 + i * 17.5;
+    // Slope upward then horizontal
+    const yTop = i < 18 ? 44 - (i * 2.0) : 8;
+    const yBottom = yTop + 36;
+    
+    const poly = document.createElementNS("http://www.w3.org/2000/svg", "polygon");
+    poly.setAttribute("points", `${x},${yBottom} ${x+8},${yTop} ${x+17},${yTop} ${x+9},${yBottom}`);
+    poly.setAttribute("fill", "#111822");
+    poly.setAttribute("stroke", "#0b1017");
+    poly.setAttribute("stroke-width", "1");
+    tachoGroup.appendChild(poly);
+    slits.push({ el: poly, redline: i >= 36 });
+  }
+
+  // UPDATE TACHOMETER
+  function updateTacho(rpm) {
+    const activeCount = Math.round((rpm / 14000) * TOTAL_SLITS);
+    for (let i = 0; i < TOTAL_SLITS; i++) {
+      if (i < activeCount) {
+        if (slits[i].redline) {
+          slits[i].el.setAttribute("fill", "#ff1e38");
+          slits[i].el.style.filter = "drop-shadow(0 0 6px #ff1e38)";
+        } else if (i > 28) {
+          slits[i].el.setAttribute("fill", "#ffb700");
+          slits[i].el.style.filter = "drop-shadow(0 0 5px #ffb700)";
+        } else {
+          slits[i].el.setAttribute("fill", "#00f3ff");
+          slits[i].el.style.filter = "drop-shadow(0 0 5px #00f3ff)";
+        }
+      } else {
+        slits[i].el.setAttribute("fill", "#111822");
+        slits[i].el.style.filter = "none";
+      }
+    }
+  }
+
+  // SHIFT LIGHTS LOGIC
+  const shiftLeds = [
+    document.getElementById('s1'),
+    document.getElementById('s2'),
+    document.getElementById('s3'),
+    document.getElementById('s4'),
+    document.getElementById('s5'),
+    document.getElementById('s6')
+  ];
+
+  function updateShiftLights(rpm) {
+    shiftLeds.forEach(l => l.className = 'shift-segment');
+    if (rpm >= 7000) shiftLeds[0].classList.add('active-amber');
+    if (rpm >= 7800) shiftLeds[1].classList.add('active-amber');
+    if (rpm >= 8600) shiftLeds[2].classList.add('active-amber');
+    if (rpm >= 9400) shiftLeds[3].classList.add('active-red');
+    if (rpm >= 10200) shiftLeds[4].classList.add('active-red');
+    if (rpm >= 11000) shiftLeds[5].classList.add('active-red');
+    if (rpm >= 11800) {
+      shiftLeds.forEach(l => l.classList.add('flash'));
+    }
+  }
+
+  // ============================================================
+  //  60 FPS SMOOTH RENDER LOOP
+  // ============================================================
+  let currentRPM = 0, targetRPM = 0;
+  let currentSpeed = 0, targetSpeed = 0;
+
+  function render() {
+    currentRPM += (targetRPM - currentRPM) * 0.18;
+    currentSpeed += (targetSpeed - currentSpeed) * 0.12;
+
+    updateTacho(currentRPM);
+    updateShiftLights(currentRPM);
+
+    document.getElementById('rpmNum').textContent = Math.round(currentRPM).toLocaleString();
+    document.getElementById('speedNum').textContent = Math.round(currentSpeed);
+
+    requestAnimationFrame(render);
+  }
+  render();
+
+  // ============================================================
+  //  SIMULATION / DEMO (TEST VẶN GA THỂ THAO)
+  // ============================================================
+  let isDemo = true;
+  let t = 0;
+
+  function runDemo() {
+    if (!isDemo) return;
+    t += 0.045;
+    const wave = Math.sin(t);
+    if (wave > 0) {
+      targetRPM = 1400 + Math.pow(wave, 1.4) * 11600;
+      targetSpeed = Math.pow(wave, 1.2) * 122;
+      const tps = Math.round(wave * 100);
+      document.getElementById('tpsNum').innerHTML = `${tps}<span> %</span>`;
+      document.getElementById('gearNum').textContent = targetSpeed > 60 ? "S" : "D";
+    } else {
+      targetRPM = 1350 + Math.random() * 80;
+      targetSpeed = 0;
+      document.getElementById('tpsNum').innerHTML = `0<span> %</span>`;
+      document.getElementById('gearNum').textContent = "N";
+    }
+    setTimeout(runDemo, 45);
+  }
+  runDemo();
+
+  document.getElementById('btnDemo').addEventListener('click', () => {
+    isDemo = !isDemo;
+    document.getElementById('btnDemo').classList.toggle('active', isDemo);
+    if (isDemo) {
+      runDemo();
+    } else {
+      targetRPM = 0;
+      targetSpeed = 0;
+      document.getElementById('tpsNum').innerHTML = `0<span> %</span>`;
+      document.getElementById('gearNum').textContent = "N";
+    }
+  });
+
+  // ============================================================
+  //  WEB BLUETOOTH BLE (KẾT NỐI ESP32 THẬT)
+  // ============================================================
+  const SERVICE_UUID = "4fafc201-1fb5-459e-8fcc-c5c9c331914b";
+  const CHAR_UUID_TELEMETRY = "beb5483e-36e1-4688-b7f5-ea07361b26a8";
+
+  const btnConnect = document.getElementById('btnConnect');
+
+  btnConnect.addEventListener('click', async () => {
+    if (!navigator.bluetooth) {
+      alert("Vui lòng mở bằng Google Chrome trên Android/PC để dùng Web Bluetooth!");
+      return;
+    }
+
+    try {
+      btnConnect.textContent = "QUÉT XE...";
+      const device = await navigator.bluetooth.requestDevice({
+        filters: [{ name: 'Honda_AB2025_Dash' }],
+        optionalServices: [SERVICE_UUID]
+      });
+
+      btnConnect.textContent = "KẾT NỐI...";
+      const server = await device.gatt.connect();
+      const service = await server.getPrimaryService(SERVICE_UUID);
+      const charTelemetry = await service.getCharacteristic(CHAR_UUID_TELEMETRY);
+
+      await charTelemetry.startNotifications();
+      isDemo = false;
+      document.getElementById('btnDemo').classList.remove('active');
+
+      btnConnect.classList.add('connected');
+      btnConnect.textContent = "ĐÃ KẾT NỐI";
+
+      charTelemetry.addEventListener('characteristicvaluechanged', (e) => {
+        const view = e.target.value;
+        if (view.byteLength < 12) return;
+
+        const rpm = (view.getUint8(0) << 8) | view.getUint8(1);
+        const speed = view.getUint8(2);
+        const ect = view.getInt8(3);
+        const tps = view.getUint8(4);
+        const volt = ((view.getUint8(5) << 8) | view.getUint8(6)) / 100.0;
+        const iat = view.getUint8(7);
+        const flags = view.getUint8(10);
+
+        targetRPM = rpm;
+        targetSpeed = speed;
+
+        document.getElementById('tpsNum').innerHTML = `${tps}<span> %</span>`;
+        document.getElementById('ectNum').innerHTML = `${ect}<span> °C</span>`;
+        document.getElementById('voltNum').innerHTML = `${volt.toFixed(1)}<span> V</span>`;
+        document.getElementById('iatNum').innerHTML = `${iat}<span> °C</span>`;
+
+        if (speed > 5) document.getElementById('gearNum').textContent = "D";
+        else document.getElementById('gearNum').textContent = "N";
+
+        const dtcPresent = (flags & 0x02) !== 0;
+        const dtcBadge = document.getElementById('dtcBadge');
+        if (dtcPresent) {
+          dtcBadge.textContent = "MIL: ERROR";
+          dtcBadge.className = "badge-icon lit-red";
+        } else {
+          dtcBadge.textContent = "MIL: OK";
+          dtcBadge.className = "badge-icon lit-green";
+        }
+      });
+
+      device.addEventListener('gattserverdisconnected', () => {
+        btnConnect.classList.remove('connected');
+        btnConnect.textContent = "MẤT KẾT NỐI";
+        targetRPM = 0;
+        targetSpeed = 0;
+      });
+
+    } catch (err) {
+      console.error(err);
+      btnConnect.textContent = "KẾT NỐI THẤT BẠI";
+      setTimeout(() => btnConnect.textContent = "KẾT NỐI BLE", 2000);
+    }
+  });
+
+  // FULLSCREEN
+  document.getElementById('btnFull').addEventListener('click', () => {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      document.exitFullscreen().catch(() => {});
+    }
+  });
+</script>
+</body>
+</html>

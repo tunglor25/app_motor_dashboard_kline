@@ -1,0 +1,257 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#07090d">
+  <title>Drag Race Chrono · Air Blade 125</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@500;600;700;800&family=Chakra+Petch:wght@600;700&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/app-theme.css">
+  <script src="js/app_shell.js"></script>
+  <script src="js/ios_statusbar.js"></script>
+  <style>
+    .drag-hero {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      gap: 12px;
+      padding: 20px 14px;
+    }
+    .status-banner {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 7px 14px;
+      border-radius: 99px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 700;
+      border: 1px solid var(--border-hair);
+      background-color: var(--bg-raised);
+      color: var(--text-secondary);
+    }
+    .status-banner.ready { background-color: var(--ok-soft); border-color: var(--ok-border); color: var(--ok); }
+    .status-banner.running { background-color: var(--crimson-soft); border-color: var(--crimson-border); color: var(--crimson); }
+    .status-banner.wait { background-color: var(--warn-soft); border-color: var(--warn-border); color: var(--warn); }
+
+    .speed-hero {
+      display: flex;
+      align-items: baseline;
+      justify-content: center;
+      gap: 8px;
+    }
+    .speed-num {
+      font-family: var(--font-display);
+      font-variant-numeric: tabular-nums;
+      font-size: clamp(64px, 18vw, 88px);
+      font-weight: 700;
+      line-height: 0.92;
+      color: var(--text-primary);
+    }
+    .speed-unit {
+      font-family: var(--font-mono);
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .chrono-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 12px;
+    }
+    .chrono-card {
+      background-color: var(--bg-surface);
+      border: 1px solid var(--border-hair);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .chrono-lbl { font-size: 12px; font-weight: 700; color: var(--text-secondary); }
+    .chrono-time {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 28px;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .chrono-best {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      font-size: 12px;
+      color: var(--text-secondary);
+    }
+    .action-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-top: 14px;
+    }
+  </style>
+</head>
+<body>
+<header class="app-topbar">
+  <div class="topbar-left">
+    <button type="button" class="icon-btn" onclick="AppShell.goBack()" aria-label="Quay lại">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" aria-hidden="true"><path d="M15 18l-6-6 6-6"/></svg>
+    </button>
+    <div class="topbar-title-wrap">
+      <div class="topbar-title">Drag Race Chrono</div>
+      <div class="topbar-sub">Đo gia tốc 0–60 &amp; 0–100 km/h</div>
+    </div>
+  </div>
+  <div class="topbar-actions">
+    <button type="button" class="ble-pill" id="topBlePill">OFFLINE</button>
+    <button type="button" class="icon-btn" data-theme-toggle aria-label="Đổi giao diện Ngày hoặc Đêm">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="M2 12h2"/><path d="M20 12h2"/></svg>
+      <span data-theme-label>Đêm</span>
+    </button>
+  </div>
+</header>
+
+<main class="page-wrap">
+  <section class="panel drag-hero">
+    <div class="status-banner" id="dragStatus">Chờ dữ liệu tốc độ</div>
+    <div class="speed-hero">
+      <span class="speed-num" id="dragSpeed">--</span>
+      <span class="speed-unit">km/h</span>
+    </div>
+    <div class="prog-track" aria-hidden="true">
+      <div class="prog-fill" id="dragProgress"></div>
+    </div>
+  </section>
+
+  <section class="chrono-grid" aria-label="Thành tích gia tốc">
+    <div class="chrono-card">
+      <span class="chrono-lbl">0 – 60 km/h</span>
+      <span class="chrono-time" id="time60">--.-- s</span>
+      <span class="chrono-best" id="best60">Kỷ lục: --</span>
+    </div>
+    <div class="chrono-card">
+      <span class="chrono-lbl">0 – 100 km/h</span>
+      <span class="chrono-time" id="time100">--.-- s</span>
+      <span class="chrono-best" id="best100">Kỷ lục: --</span>
+    </div>
+  </section>
+
+  <div class="action-row">
+    <button type="button" class="btn" id="btnResetDrag">Đặt lại đồng hồ</button>
+    <button type="button" class="btn btn-primary" id="btnSimRun">Chạy thử Demo</button>
+  </div>
+
+  <h2 class="section-heading">Hướng dẫn kích hoạt</h2>
+  <section class="panel">
+    <p class="row-desc">Dừng xe hoàn toàn về 0 km/h để đồng hồ vào trạng thái Sẵn sàng. Thời gian tự động bấm ngay khi xe lăn bánh và lưu kỷ lục cá nhân trên máy.</p>
+  </section>
+</main>
+
+<script src="js/data_engine.js"></script>
+<script src="js/ble_manager.js"></script>
+<script>
+  AppShell.renderDock('drag');
+  AppShell.bindBlePill('topBlePill');
+
+  const statusEl = document.getElementById('dragStatus');
+  const speedEl = document.getElementById('dragSpeed');
+  const time60El = document.getElementById('time60');
+  const time100El = document.getElementById('time100');
+  const best60El = document.getElementById('best60');
+  const best100El = document.getElementById('best100');
+  const progEl = document.getElementById('dragProgress');
+
+  let best60 = parseFloat(localStorage.getItem('drag_best_60') || '0');
+  let best100 = parseFloat(localStorage.getItem('drag_best_100') || '0');
+  let simTimer = null;
+
+  function renderBests() {
+    best60El.textContent = best60 > 0 ? `Kỷ lục: ${best60.toFixed(2)} s` : 'Kỷ lục: --';
+    best100El.textContent = best100 > 0 ? `Kỷ lục: ${best100.toFixed(2)} s` : 'Kỷ lục: --';
+  }
+  renderBests();
+
+  function updateDragDisplay(spd, timing) {
+    speedEl.textContent = String(Math.round(spd));
+    progEl.style.width = `${Math.min(100, Math.round(spd))}%`;
+
+    if (spd === 0) {
+      statusEl.textContent = 'Sẵn sàng xuất phát';
+      statusEl.className = 'status-banner ready';
+    } else if (timing && timing.active) {
+      statusEl.textContent = 'Đang tăng tốc';
+      statusEl.className = 'status-banner running';
+      const elapsed = (Date.now() - timing.startTime) / 1000;
+      if (timing.time0to60 === 0 && spd < 60) time60El.textContent = elapsed.toFixed(2) + ' s';
+      if (timing.time0to100 === 0 && spd < 100) time100El.textContent = elapsed.toFixed(2) + ' s';
+    } else if (spd > 0) {
+      statusEl.textContent = 'Giảm về 0 km/h để đo lượt mới';
+      statusEl.className = 'status-banner wait';
+    }
+
+    if (timing && timing.time0to60 > 0) {
+      time60El.textContent = timing.time0to60.toFixed(2) + ' s';
+      if (best60 === 0 || timing.time0to60 < best60) {
+        best60 = timing.time0to60;
+        localStorage.setItem('drag_best_60', best60.toFixed(2));
+        renderBests();
+      }
+    }
+    if (timing && timing.time0to100 > 0) {
+      time100El.textContent = timing.time0to100.toFixed(2) + ' s';
+      if (best100 === 0 || timing.time0to100 < best100) {
+        best100 = timing.time0to100;
+        localStorage.setItem('drag_best_100', best100.toFixed(2));
+        renderBests();
+      }
+    }
+  }
+
+  window.addEventListener('ecu_data', (e) => {
+    const d = e.detail;
+    if (!d || d.isBooting) return;
+    if (!d.isConnected && !d.isMocking) return;
+    updateDragDisplay(Math.round(d.speed || 0), d.accelTiming);
+  });
+
+  document.getElementById('btnResetDrag').addEventListener('click', () => {
+    clearInterval(simTimer);
+    simTimer = null;
+    if (window.ECUData && window.ECUData.accelTiming) {
+      window.ECUData.accelTiming.active = false;
+      window.ECUData.accelTiming.time0to60 = 0;
+      window.ECUData.accelTiming.time0to100 = 0;
+    }
+    time60El.textContent = '--.-- s';
+    time100El.textContent = '--.-- s';
+    speedEl.textContent = '0';
+    progEl.style.width = '0%';
+    statusEl.textContent = 'Sẵn sàng xuất phát';
+    statusEl.className = 'status-banner ready';
+  });
+
+  document.getElementById('btnSimRun').addEventListener('click', () => {
+    clearInterval(simTimer);
+    const startTs = Date.now();
+    const timing = { active: true, startTime: startTs, time0to60: 0, time0to100: 0 };
+    time60El.textContent = '--.-- s';
+    time100El.textContent = '--.-- s';
+    simTimer = setInterval(() => {
+      const sec = (Date.now() - startTs) / 1000;
+      const spd = Math.min(104, Math.round(sec * 16.5));
+      if (spd >= 60 && timing.time0to60 === 0) timing.time0to60 = sec;
+      if (spd >= 100 && timing.time0to100 === 0) {
+        timing.time0to100 = sec;
+        timing.active = false;
+        clearInterval(simTimer);
+      }
+      updateDragDisplay(spd, timing);
+    }, 60);
+  });
+</script>
+</body>
+</html>
