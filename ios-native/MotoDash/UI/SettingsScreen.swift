@@ -19,6 +19,18 @@ struct SettingsScreen: View {
     let onSetFullscreen: (Bool) -> Void
     let onSetDemoMode: (Bool) -> Void
     let onTriggerC4Mode: () -> Void
+    let onSetAutoHideMusic: (Bool) -> Void
+    let onSetSoundBootMusic: (Bool) -> Void
+    let onSetSoundConnection: (Bool) -> Void
+    let onSetSoundShiftWarn: (Bool) -> Void
+    let onSetSoundSpeedWarn: (Bool) -> Void
+    let onSetSoundEctWarn: (Bool) -> Void
+    let onSetSoundIgnitionWarn: (Bool) -> Void
+    var onSelectBootTrack: (Int, String) -> Void = { _, _ in }
+    var onSelectWarnTrack: (Int, String) -> Void = { _, _ in }
+    var onSetSpeakerVolume: (Int, String) -> Void = { _, _ in }
+    var onUploadBootMusic: (URL) -> Void = { _ in }
+    var onUseDefaultBootMusic: () -> Void = {}
     var espFwVersion: Int = 0
     var wifiOtaActive: Bool = false
     var otaUpdateState: OtaUpdateState = .idle
@@ -93,15 +105,15 @@ struct SettingsScreen: View {
                             settings: settings,
                             connectionState: connectionState,
                             uploadState: uploadState,
-                            onSetSoundBootMusic: onSetSoundBootMusicCompat,
-                            onSelectBootTrack: onSelectBootTrackCompat,
-                            onSelectWarnTrack: onSelectWarnTrackCompat,
-                            onSetSpeakerVolume: onSetSpeakerVolumeCompat,
-                            onSetSoundConnection: onSetSoundConnectionCompat,
-                            onSetSoundShiftWarn: onSetSoundShiftWarnCompat,
-                            onSetSoundSpeedWarn: onSetSoundSpeedWarnCompat,
-                            onSetSoundEctWarn: onSetSoundEctWarnCompat,
-                            onSetSoundIgnitionWarn: onSetSoundIgnitionWarnCompat,
+                            onSetSoundBootMusic: onSetSoundBootMusic,
+                            onSelectBootTrack: onSelectBootTrack,
+                            onSelectWarnTrack: onSelectWarnTrack,
+                            onSetSpeakerVolume: onSetSpeakerVolume,
+                            onSetSoundConnection: onSetSoundConnection,
+                            onSetSoundShiftWarn: onSetSoundShiftWarn,
+                            onSetSoundSpeedWarn: onSetSoundSpeedWarn,
+                            onSetSoundEctWarn: onSetSoundEctWarn,
+                            onSetSoundIgnitionWarn: onSetSoundIgnitionWarn,
                             onPickBootMusicFile: { showFileImporter = true },
                             onUseDefaultBootMusic: onUseDefaultBootMusic
                         )
@@ -163,17 +175,6 @@ struct SettingsScreen: View {
             }
         }
     }
-
-    // Forward stored closure properties cleanly into child structs
-    private var onSetSoundBootMusicCompat: (Bool) -> Void { onSetSoundBootMusic }
-    private var onSetSoundConnectionCompat: (Bool) -> Void { onSetSoundConnection }
-    private var onSetSoundShiftWarnCompat: (Bool) -> Void { onSetSoundShiftWarn }
-    private var onSetSoundSpeedWarnCompat: (Bool) -> Void { onSetSoundSpeedWarn }
-    private var onSetSoundEctWarnCompat: (Bool) -> Void { onSetSoundEctWarn }
-    private var onSetSoundIgnitionWarnCompat: (Bool) -> Void { onSetSoundIgnitionWarn }
-    private var onSelectBootTrackCompat: (Int, String) -> Void { onSelectBootTrack }
-    private var onSelectWarnTrackCompat: (Int, String) -> Void { onSelectWarnTrack }
-    private var onSetSpeakerVolumeCompat: (Int, String) -> Void { onSetSpeakerVolume }
 }
 
 private struct SegmentedTabBar: View {
