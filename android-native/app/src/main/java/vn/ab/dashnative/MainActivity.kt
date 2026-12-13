@@ -7,6 +7,7 @@ import android.bluetooth.BluetoothAdapter
 import android.bluetooth.BluetoothManager
 import android.content.Context
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
@@ -131,6 +132,12 @@ class MainActivity : ComponentActivity() {
                     if (justReturned) {
                         delay(4500)
                         returnedFromBackground.value = false
+                    }
+                }
+
+                LaunchedEffect(state.settings.theme) {
+                    if (state.settings.theme != "portrait" && state.settings.theme != "landscape") {
+                        requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
                     }
                 }
 

@@ -64,14 +64,11 @@ fun StealthPortraitDashboardScreen(
     val context = LocalContext.current
     val activity = context as? Activity
 
-    DisposableEffect(initialMode) {
+    LaunchedEffect(initialMode) {
         activity?.requestedOrientation = when (initialMode) {
             "landscape" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
             "portrait" -> ActivityInfo.SCREEN_ORIENTATION_SENSOR_PORTRAIT
             else -> ActivityInfo.SCREEN_ORIENTATION_SENSOR
-        }
-        onDispose {
-            activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR
         }
     }
 

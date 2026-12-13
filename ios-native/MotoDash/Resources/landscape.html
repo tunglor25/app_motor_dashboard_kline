@@ -384,7 +384,7 @@
   document.getElementById('btnOrient').addEventListener('click', () => {
     localStorage.setItem('moto_orient', 'portrait');
     if (window.AndroidDash && window.AndroidDash.setOrientationMode) window.AndroidDash.setOrientationMode('portrait');
-    else window.location.href = 'portrait.html';
+    window.location.href = 'portrait.html?mode=portrait';
   });
 
   document.querySelectorAll('[data-nav]').forEach((btn) => {
