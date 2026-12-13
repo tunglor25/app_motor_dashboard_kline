@@ -157,7 +157,7 @@ private struct StealthPortraitWebView: UIViewRepresentable {
 
         let webView = WKWebView(frame: .zero, configuration: config)
         webView.isOpaque = false
-        webView.backgroundColor = UIColor(red: 9.0 / 255.0, green: 11.0 / 255.0, blue: 16.0 / 255.0, alpha: 1.0)
+        webView.backgroundColor = UIColor(red: 5.0 / 255.0, green: 7.0 / 255.0, blue: 10.0 / 255.0, alpha: 1.0)
         webView.scrollView.backgroundColor = webView.backgroundColor
         webView.scrollView.bounces = false
         webView.scrollView.contentInsetAdjustmentBehavior = .automatic

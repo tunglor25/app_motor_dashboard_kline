@@ -501,11 +501,11 @@ private fun SoundTab(
 
     SectionTitle("Nhạc khởi động xe (24 kHz)")
     GroupCard {
-        UniformTrackRow(Icons.Default.MusicNote, DashCyan, "Okaerinasai (Anime)", "Giọng nữ Nhật 24 kHz + 2 tiếng bíp chào", settings.soundBootMusic && selectedBootTrack == 0) {
+        UniformTrackRow(Icons.Default.MusicNote, DashCyan, "Okaerinasai (Anime)", "Giọng Anime 24 kHz · Bíp chào HXD", settings.soundBootMusic && selectedBootTrack == 0) {
             onSelectBootTrack(0, "#6 Okaerinasai")
         }
         DashDividerLine()
-        UniformTrackRow(Icons.Default.GraphicEq, DashGreen, "Gundam Cockpit Online", "Âm hiệu buồng lái chiến đấu 24 kHz", settings.soundBootMusic && selectedBootTrack == 1) {
+        UniformTrackRow(Icons.Default.GraphicEq, DashGreen, "Gundam Cockpit Online", "Âm buồng lái chiến đấu 24 kHz", settings.soundBootMusic && selectedBootTrack == 1) {
             onSelectBootTrack(1, "#7 Gundam")
         }
         DashDividerLine()
@@ -520,19 +520,19 @@ private fun SoundTab(
 
     SectionTitle("Cảnh báo quên tắt khóa")
     GroupCard {
-        UniformTrackRow(Icons.Default.Notifications, DashRed, "Giọng nhắc Tiếng Việt (#9)", "Cảnh báo giọng nói 24 kHz + còi HXD", settings.soundIgnitionWarn && selectedWarnTrack == 3) {
+        UniformTrackRow(Icons.Default.Notifications, DashRed, "Giọng nhắc Tiếng Việt (#9)", "Giọng Việt 24 kHz · Còi HXD", settings.soundIgnitionWarn && selectedWarnTrack == 3) {
             onSelectWarnTrack(3, "#9 Tiếng Việt")
         }
         DashDividerLine()
-        UniformTrackRow(Icons.Default.Notifications, DashAmber, "Giọng nhắc Tiếng Nhật (#11)", "Cảnh báo giọng Nhật 24 kHz + còi HXD", settings.soundIgnitionWarn && selectedWarnTrack == 4) {
+        UniformTrackRow(Icons.Default.Notifications, DashAmber, "Giọng nhắc Tiếng Nhật (#11)", "Giọng Nhật 24 kHz · Còi HXD", settings.soundIgnitionWarn && selectedWarnTrack == 4) {
             onSelectWarnTrack(4, "#11 Tiếng Nhật")
         }
         DashDividerLine()
-        UniformTrackRow(Icons.Default.Key, DashCyan, "Chỉ bíp còi Smartkey", "2 tiếng bíp ngắn 45 ms lịch sự, tắt loa ngoài", settings.soundIgnitionWarn && selectedWarnTrack == 5) {
+        UniformTrackRow(Icons.Default.Key, DashCyan, "Chỉ bíp còi Smartkey", "2 bíp ngắn 45 ms · Tắt loa ngoài", settings.soundIgnitionWarn && selectedWarnTrack == 5) {
             onSelectWarnTrack(5, "Chỉ bíp Smartkey")
         }
         DashDividerLine()
-        UniformTrackRow(Icons.Default.NotificationsOff, DashRed, "Tắt cảnh báo quên khóa", "Không phát giọng nhắc hay tiếng còi", !settings.soundIgnitionWarn || selectedWarnTrack == 255) {
+        UniformTrackRow(Icons.Default.NotificationsOff, DashRed, "Tắt cảnh báo quên khóa", "Tắt giọng nhắc và còi báo", !settings.soundIgnitionWarn || selectedWarnTrack == 255) {
             onSelectWarnTrack(255, "Tắt cảnh báo")
         }
     }
@@ -712,12 +712,12 @@ private fun SectionTitle(text: String) {
 }
 
 @Composable
-private fun IconBadge(icon: ImageVector, color: Color, size: Dp = 34.dp) {
+private fun IconBadge(icon: ImageVector, color: Color, size: Dp = 24.dp) {
     Box(
-        modifier = Modifier.size(size).clip(RoundedCornerShape(9.dp)).background(color.copy(alpha = 0.14f)),
+        modifier = Modifier.size(size),
         contentAlignment = Alignment.Center,
     ) {
-        Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(size * 0.5f))
+        Icon(imageVector = icon, contentDescription = null, tint = color, modifier = Modifier.size(20.dp))
     }
 }
 

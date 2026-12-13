@@ -35,6 +35,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
@@ -44,10 +45,12 @@ import vn.ab.dashnative.data.TripRecord
 import vn.ab.dashnative.data.TripRepository
 import vn.ab.dashnative.ui.components.ScreenHeader
 import vn.ab.dashnative.ui.components.dashboardBackground
+import vn.ab.dashnative.ui.theme.DashAmber
 import vn.ab.dashnative.ui.theme.DashBackground
 import vn.ab.dashnative.ui.theme.DashCardBackground
 import vn.ab.dashnative.ui.theme.DashCardBorder
 import vn.ab.dashnative.ui.theme.DashCyan
+import vn.ab.dashnative.ui.theme.DashGreen
 import vn.ab.dashnative.ui.theme.DashRed
 import vn.ab.dashnative.ui.theme.DashSurfaceRaised
 import vn.ab.dashnative.ui.theme.DashTextSecondary
@@ -75,22 +78,38 @@ fun TripHistoryScreen(
     suspend fun reload() { trips = tripRepository.getAllTrips() }
     LaunchedEffect(Unit, isTripRecording) { reload() }
 
+    val totalKm = trips.sumOf { it.totalDistance }
+    val peakSpeed = trips.maxOfOrNull { it.maxSpeedECU }?.toInt() ?: 0
+
     Column(
         modifier = modifier
             .fillMaxSize()
             .dashboardBackground()
             .padding(horizontal = 16.dp),
     ) {
-        Box(modifier = Modifier.fillMaxWidth().background(DashBackground).padding(top = 8.dp, bottom = 12.dp)) {
-            ScreenHeader(title = "Lịch sử hành trình", onBack = onBack)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(DashBackground)
+                .padding(top = 8.dp, bottom = 12.dp),
+        ) {
+            ScreenHeader(title = "Hành trình", onBack = onBack)
         }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+            TripSummaryStat("Tổng quãng", "${"%.1f".format(totalKm)} km", DashCyan, Modifier.weight(1f))
+            TripSummaryStat("Số chuyến", "${trips.size}", Color.White, Modifier.weight(1f))
+            TripSummaryStat("Đỉnh tốc", if (peakSpeed > 0) "$peakSpeed km/h" else "--", DashAmber, Modifier.weight(1f))
+        }
+
+        Spacer(Modifier.height(12.dp))
 
         Column(
             modifier = Modifier
                 .fillMaxWidth()
                 .clip(RoundedCornerShape(14.dp))
                 .background(DashCardBackground)
-                .border(1.dp, if (isTripRecording) DashRed.copy(alpha = 0.5f) else DashCardBorder, RoundedCornerShape(14.dp))
+                .border(1.dp, if (isTripRecording) DashRed.copy(alpha = 0.55f) else DashCardBorder, RoundedCornerShape(14.dp))
                 .padding(14.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
@@ -99,18 +118,21 @@ fun TripHistoryScreen(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(
-                    text = if (isTripRecording) "Đang ghi hành trình" else "Ghi hành trình mới",
-                    color = if (isTripRecording) DashRed else Color.White,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.SemiBold,
-                )
-                if (isTripRecording) {
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(
-                        text = "${"%.2f".format(liveStats.distanceKm)} km · ${formatDuration(liveStats.elapsedMs)}",
+                        text = if (isTripRecording) "Đang ghi hành trình GPS + ECU" else "Ghi lộ trình trực tiếp",
+                        color = if (isTripRecording) DashRed else Color.White,
+                        fontSize = 15.sp,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text(
+                        text = if (isTripRecording) {
+                            "${"%.2f".format(liveStats.distanceKm)} km · ${formatDuration(liveStats.elapsedMs)} · Đỉnh ${liveStats.maxSpeedGpsKmh.toInt()} km/h"
+                        } else {
+                            "Lưu tốc độ thực, nhiệt độ máy và bản đồ lộ trình"
+                        },
                         color = DashTextSecondary,
-                        fontFamily = ShareTechMono,
-                        fontSize = 13.sp,
+                        fontSize = 12.sp,
                     )
                 }
             }
@@ -119,8 +141,8 @@ fun TripHistoryScreen(
                     Box(
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .height(46.dp)
+                            .clip(RoundedCornerShape(11.dp))
                             .background(DashRed)
                             .clickable {
                                 onStopTrip()
@@ -131,12 +153,12 @@ fun TripHistoryScreen(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text("Dừng và lưu", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Dừng và lưu", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
                     }
                     Box(
                         modifier = Modifier
-                            .height(44.dp)
-                            .clip(RoundedCornerShape(10.dp))
+                            .height(46.dp)
+                            .clip(RoundedCornerShape(11.dp))
                             .background(DashSurfaceRaised)
                             .clickable(onClick = onCancelTrip)
                             .padding(horizontal = 18.dp),
@@ -149,19 +171,26 @@ fun TripHistoryScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp)
-                        .clip(RoundedCornerShape(10.dp))
-                        .background(DashCyan.copy(alpha = 0.14f))
-                        .border(1.dp, DashCyan.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
+                        .height(48.dp)
+                        .clip(RoundedCornerShape(11.dp))
+                        .background(DashCyan)
                         .clickable(onClick = onStartTrip),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text("Bắt đầu ghi hành trình", color = DashCyan, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                    Text("Bắt đầu ghi hành trình", color = Color(0xFF05070A), fontSize = 14.sp, fontWeight = FontWeight.Bold)
                 }
             }
         }
 
         Spacer(Modifier.height(14.dp))
+
+        Text(
+            text = "Chuyến đi đã lưu",
+            color = DashTextSecondary,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(bottom = 8.dp, start = 2.dp),
+        )
 
         if (trips.isEmpty()) {
             Column(
@@ -170,15 +199,21 @@ fun TripHistoryScreen(
                     .clip(RoundedCornerShape(14.dp))
                     .background(DashCardBackground)
                     .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
-                    .padding(vertical = 48.dp),
+                    .padding(horizontal = 20.dp, vertical = 34.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Icon(Icons.Default.Map, contentDescription = null, tint = DashTextSecondary, modifier = Modifier.size(28.dp))
-                Text("Chưa có chuyến đi nào được lưu", color = DashTextSecondary, fontSize = 14.sp)
+                Icon(Icons.Default.Map, contentDescription = null, tint = DashCyan, modifier = Modifier.size(28.dp))
+                Text("Chưa có chuyến đi nào", color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(
+                    text = "Nhấn Bắt đầu ghi hành trình ở trên hoặc từ màn hình Đồng hồ để tự động ghi lại lộ trình chạy xe.",
+                    color = DashTextSecondary,
+                    fontSize = 12.sp,
+                    textAlign = TextAlign.Center,
+                )
             }
         } else {
-            LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(trips, key = { it.id }) { trip ->
                     TripRow(
                         trip = trip,
@@ -194,8 +229,25 @@ fun TripHistoryScreen(
                         },
                     )
                 }
+                item { Spacer(Modifier.height(16.dp)) }
             }
         }
+    }
+}
+
+@Composable
+private fun TripSummaryStat(label: String, value: String, color: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .height(70.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(DashCardBackground)
+            .border(1.dp, DashCardBorder, RoundedCornerShape(13.dp))
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, color = DashTextSecondary, fontSize = 11.sp, fontWeight = FontWeight.Medium, maxLines = 1)
+        Text(value, color = color, fontFamily = ShareTechMono, fontSize = 16.sp, fontWeight = FontWeight.Bold, maxLines = 1)
     }
 }
 
@@ -222,15 +274,7 @@ private fun TripRow(
             .padding(horizontal = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(
-            modifier = Modifier
-                .size(40.dp)
-                .clip(RoundedCornerShape(10.dp))
-                .background(DashCyan.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(Icons.Default.Route, contentDescription = null, tint = DashCyan, modifier = Modifier.size(20.dp))
-        }
+        Icon(Icons.Default.Route, contentDescription = null, tint = if (confirmingDelete) DashRed else DashCyan, modifier = Modifier.size(20.dp))
         Column(modifier = Modifier.weight(1f).padding(horizontal = 12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(formatDate(trip.startTime), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             Text(
@@ -242,7 +286,7 @@ private fun TripRow(
         }
         Text(
             text = if (confirmingDelete) "Chạm để xóa" else "${trip.maxSpeedECU.toInt()} km/h",
-            color = if (confirmingDelete) DashRed else Color.White,
+            color = if (confirmingDelete) DashRed else DashGreen,
             fontFamily = ShareTechMono,
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,

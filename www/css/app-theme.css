@@ -5,35 +5,35 @@
 
 :root {
   color-scheme: dark;
-  --bg-ground: #090b10;
-  --bg-surface: #131720;
-  --bg-raised: #1c2230;
-  --bg-inset: #0e1118;
-  --border-hair: rgba(255, 255, 255, 0.09);
+  --bg-ground: #05070a;
+  --bg-surface: #0d1118;
+  --bg-raised: #151b26;
+  --bg-inset: #080b10;
+  --border-hair: rgba(255, 255, 255, 0.08);
   --border-strong: rgba(255, 255, 255, 0.16);
-  --text-primary: #f4f6fa;
-  --text-secondary: #94a3b8;
-  --text-muted: #64748b;
+  --text-primary: #f8fafc;
+  --text-secondary: #8e9bb0;
+  --text-muted: #5b677c;
 
-  --crimson: #e61e2a;
-  --crimson-soft: rgba(230, 30, 42, 0.16);
-  --crimson-border: rgba(230, 30, 42, 0.48);
+  --crimson: #e5192b;
+  --crimson-soft: rgba(229, 25, 43, 0.16);
+  --crimson-border: rgba(229, 25, 43, 0.50);
 
-  --accent: #38bdf8;
-  --accent-soft: rgba(56, 189, 248, 0.14);
-  --accent-border: rgba(56, 189, 248, 0.45);
+  --accent: #00d2ff;
+  --accent-soft: rgba(0, 210, 255, 0.14);
+  --accent-border: rgba(0, 210, 255, 0.45);
 
-  --ok: #22c55e;
-  --ok-soft: rgba(34, 197, 94, 0.14);
-  --ok-border: rgba(34, 197, 94, 0.45);
+  --ok: #1ed760;
+  --ok-soft: rgba(30, 215, 96, 0.14);
+  --ok-border: rgba(30, 215, 96, 0.45);
 
-  --warn: #f59e0b;
-  --warn-soft: rgba(245, 158, 11, 0.15);
-  --warn-border: rgba(245, 158, 11, 0.45);
+  --warn: #ffb020;
+  --warn-soft: rgba(255, 176, 32, 0.16);
+  --warn-border: rgba(255, 176, 32, 0.48);
 
-  --font-display: 'Chakra Petch', 'Rajdhani', system-ui, -apple-system, sans-serif;
+  --font-display: 'Barlow Condensed', 'Chakra Petch', system-ui, -apple-system, sans-serif;
   --font-sans: 'Be Vietnam Pro', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Share Tech Mono', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
   --radius-sm: 10px;
   --radius-md: 14px;
@@ -618,6 +618,7 @@ button.row-nav:hover {
 }
 
 .dock-item {
+  position: relative;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -625,16 +626,15 @@ button.row-nav:hover {
   gap: 3px;
   min-height: 48px;
   padding: 4px 2px;
-  border-radius: 10px;
+  border-radius: 0;
   background: transparent;
-  border: 1px solid transparent;
+  border: none;
   color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 11px;
   font-weight: 600;
   cursor: pointer;
   text-decoration: none;
-  transition: background-color 150ms ease, color 150ms ease, border-color 150ms ease;
 }
 
 .dock-item svg {
@@ -646,6 +646,18 @@ button.row-nav:hover {
 .dock-item.active,
 .dock-item[aria-current="page"] {
   color: var(--text-primary);
+}
+
+.dock-item.active::before,
+.dock-item[aria-current="page"]::before {
+  content: "";
+  position: absolute;
+  top: -6px;
+  left: 22%;
+  right: 22%;
+  height: 2.5px;
+  border-radius: 0 0 3px 3px;
+  background-color: var(--crimson);
 }
 
 .dock-item.active svg,

@@ -307,7 +307,7 @@ fun StealthPortraitDashboardScreen(
     Box(
         modifier = modifier
             .fillMaxSize()
-            .background(Color(0xFF090B10)),
+            .background(Color(0xFF05070A)),
     ) {
         AndroidView(
             modifier = Modifier
@@ -319,7 +319,7 @@ fun StealthPortraitDashboardScreen(
                         ViewGroup.LayoutParams.MATCH_PARENT,
                         ViewGroup.LayoutParams.MATCH_PARENT,
                     )
-                    setBackgroundColor(AndroidColor.parseColor("#090b10"))
+                    setBackgroundColor(AndroidColor.parseColor("#05070a"))
                     settings.javaScriptEnabled = true
                     settings.domStorageEnabled = true
                     settings.allowFileAccess = true

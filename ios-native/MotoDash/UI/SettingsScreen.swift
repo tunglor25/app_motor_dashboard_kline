@@ -453,7 +453,7 @@ private struct SoundTab: View {
                     symbol: "waveform",
                     accent: .dashCyan,
                     title: "Okaerinasai (Anime)",
-                    subtitle: "Giọng nữ Nhật 24 kHz + 2 tiếng bíp chào",
+                    subtitle: "Giọng Anime 24 kHz · Bíp chào HXD",
                     selected: settings.soundBootMusic && selectedBootTrack == 0
                 ) { onSelectBootTrack(0, "#6 Okaerinasai") }
                 DashDivider()
@@ -461,7 +461,7 @@ private struct SoundTab: View {
                     symbol: "airplane.departure",
                     accent: .dashGreen,
                     title: "Gundam Cockpit Online",
-                    subtitle: "Âm hiệu buồng lái chiến đấu 24 kHz",
+                    subtitle: "Âm buồng lái chiến đấu 24 kHz",
                     selected: settings.soundBootMusic && selectedBootTrack == 1
                 ) { onSelectBootTrack(1, "#7 Gundam") }
                 DashDivider()
@@ -488,7 +488,7 @@ private struct SoundTab: View {
                     symbol: "bell.badge",
                     accent: .dashRed,
                     title: "Giọng nhắc Tiếng Việt (#9)",
-                    subtitle: "Cảnh báo giọng nói 24 kHz + còi HXD",
+                    subtitle: "Giọng Việt 24 kHz · Còi HXD",
                     selected: settings.soundIgnitionWarn && selectedWarnTrack == 3
                 ) { onSelectWarnTrack(3, "#9 Tiếng Việt") }
                 DashDivider()
@@ -496,7 +496,7 @@ private struct SoundTab: View {
                     symbol: "bell.and.waves.left.and.right",
                     accent: .dashAmber,
                     title: "Giọng nhắc Tiếng Nhật (#11)",
-                    subtitle: "Cảnh báo giọng Nhật 24 kHz + còi HXD",
+                    subtitle: "Giọng Nhật 24 kHz · Còi HXD",
                     selected: settings.soundIgnitionWarn && selectedWarnTrack == 4
                 ) { onSelectWarnTrack(4, "#11 Tiếng Nhật") }
                 DashDivider()
@@ -504,7 +504,7 @@ private struct SoundTab: View {
                     symbol: "key.radiowaves.forward",
                     accent: .dashCyan,
                     title: "Chỉ bíp còi Smartkey",
-                    subtitle: "2 tiếng bíp ngắn 45 ms lịch sự, tắt loa ngoài",
+                    subtitle: "2 bíp ngắn 45 ms · Tắt loa ngoài",
                     selected: settings.soundIgnitionWarn && selectedWarnTrack == 5
                 ) { onSelectWarnTrack(5, "Chỉ bíp Smartkey") }
                 DashDivider()
@@ -512,7 +512,7 @@ private struct SoundTab: View {
                     symbol: "bell.slash",
                     accent: .dashRed,
                     title: "Tắt cảnh báo quên khóa",
-                    subtitle: "Không phát giọng nhắc hay tiếng còi",
+                    subtitle: "Tắt giọng nhắc và còi báo",
                     selected: !settings.soundIgnitionWarn || selectedWarnTrack == 255
                 ) { onSelectWarnTrack(255, "Tắt cảnh báo") }
             }
@@ -731,16 +731,13 @@ private struct SectionTitle: View {
 private struct IconBadge: View {
     let symbol: String
     let color: Color
-    var size: CGFloat = 34
+    var size: CGFloat = 24
 
     var body: some View {
-        ZStack {
-            RoundedRectangle(cornerRadius: 9).fill(color.opacity(0.14))
-            Image(systemName: symbol)
-                .font(.system(size: size * 0.44, weight: .semibold))
-                .foregroundColor(color)
-        }
-        .frame(width: size, height: size)
+        Image(systemName: symbol)
+            .font(.system(size: 17, weight: .semibold))
+            .foregroundColor(color)
+            .frame(width: size, height: size)
     }
 }
 

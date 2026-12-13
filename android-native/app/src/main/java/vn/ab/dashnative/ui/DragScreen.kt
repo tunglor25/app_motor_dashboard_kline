@@ -14,11 +14,11 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.EmojiEvents
-import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -47,6 +47,7 @@ import vn.ab.dashnative.ui.theme.DashCardBorder
 import vn.ab.dashnative.ui.theme.DashCyan
 import vn.ab.dashnative.ui.theme.DashGreen
 import vn.ab.dashnative.ui.theme.DashRed
+import vn.ab.dashnative.ui.theme.DashSurfaceRaised
 import vn.ab.dashnative.ui.theme.DashTextSecondary
 import vn.ab.dashnative.ui.theme.ShareTechMono
 
@@ -61,13 +62,39 @@ fun DragScreen(recorder: DragRecorder, onBack: () -> Unit, modifier: Modifier = 
     val bestRun by recorder.bestRun.collectAsStateWithLifecycle()
     val isNewRecord by recorder.isNewRecord.collectAsStateWithLifecycle()
 
+    val shown40 = when (state) {
+        DragState.RUNNING -> to40Ms
+        DragState.FINISHED -> lastRun?.to40Ms
+        else -> lastRun?.to40Ms ?: bestRun?.to40Ms
+    }
+    val shown60 = when (state) {
+        DragState.RUNNING -> to60Ms
+        DragState.FINISHED -> lastRun?.to60Ms
+        else -> lastRun?.to60Ms ?: bestRun?.to60Ms
+    }
+    val shown100m = when (state) {
+        DragState.RUNNING -> to100mMs
+        DragState.FINISHED -> lastRun?.to100mMs
+        else -> lastRun?.to100mMs ?: bestRun?.to100mMs
+    }
+    val shownElapsed = when (state) {
+        DragState.RUNNING -> elapsedMs
+        DragState.FINISHED -> lastRun?.to60Ms ?: lastRun?.to100mMs ?: lastRun?.to40Ms ?: elapsedMs
+        else -> 0L
+    }
+
     Column(
         modifier = modifier
             .dashboardBackground()
             .padding(horizontal = 16.dp),
     ) {
-        Box(modifier = Modifier.fillMaxWidth().background(DashBackground).padding(top = 8.dp, bottom = 12.dp)) {
-            ScreenHeader(title = "Đo gia tốc", onBack = onBack)
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(DashBackground)
+                .padding(top = 8.dp, bottom = 12.dp),
+        ) {
+            ScreenHeader(title = "Đo gia tốc Chrono", onBack = onBack)
         }
 
         Column(
@@ -76,145 +103,245 @@ fun DragScreen(recorder: DragRecorder, onBack: () -> Unit, modifier: Modifier = 
                 .verticalScroll(rememberScrollState()),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            when (state) {
-                DragState.IDLE -> IdleContent(onArm = { recorder.arm() })
-                DragState.STAGED -> StagedContent(onCancel = { recorder.cancel() })
-                DragState.RUNNING -> RunningContent(elapsedMs, to40Ms, to60Ms, to100mMs, onCancel = { recorder.cancel() })
-                DragState.FINISHED -> FinishedContent(
-                    run = lastRun,
-                    best = bestRun,
-                    isNewRecord = isNewRecord,
-                    onRetry = { recorder.arm() },
-                    onCancel = { recorder.cancel() },
+            ChronoHeroCard(
+                state = state,
+                elapsedMs = shownElapsed,
+                isNewRecord = state == DragState.FINISHED && isNewRecord,
+            )
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.fillMaxWidth()) {
+                SplitMetricCard(
+                    label = "0–40 km/h",
+                    timeMs = shown40,
+                    accent = DashCyan,
+                    modifier = Modifier.weight(1f),
+                )
+                SplitMetricCard(
+                    label = "0–60 km/h",
+                    timeMs = shown60,
+                    accent = DashAmber,
+                    modifier = Modifier.weight(1f),
+                )
+                SplitMetricCard(
+                    label = "0–100 m",
+                    timeMs = shown100m,
+                    accent = DashGreen,
+                    modifier = Modifier.weight(1f),
                 )
             }
+
+            if (state == DragState.FINISHED && lastRun != null && lastRun!!.samples.size > 1) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(DashCardBackground)
+                        .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
+                        .padding(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                        Text("Biểu đồ tăng tốc (ECU)", color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Text("Tốc độ · RPM", color = DashTextSecondary, fontSize = 11.sp)
+                    }
+                    DragChart(lastRun!!.samples)
+                }
+            }
+
+            PersonalBestCard(bestRun)
+
+            LaunchGuideStrip()
+
+            Spacer(Modifier.height(4.dp))
+
+            when (state) {
+                DragState.IDLE -> DragActionButton("Bắt đầu đo — Sẵn sàng xuất phát", DashCyan, filled = true, onClick = { recorder.arm() })
+                DragState.STAGED -> DragActionButton("Hủy chờ xuất phát", DashAmber, filled = false, onClick = { recorder.cancel() })
+                DragState.RUNNING -> DragActionButton("Dừng lượt chạy", DashRed, filled = true, onClick = { recorder.cancel() })
+                DragState.FINISHED -> Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth()) {
+                    DragActionButton("Đo lượt mới", DashCyan, filled = true, onClick = { recorder.arm() }, modifier = Modifier.weight(1f))
+                    DragActionButton("Đặt lại", DashTextSecondary, filled = false, onClick = { recorder.cancel() }, modifier = Modifier.weight(1f))
+                }
+            }
+
             Spacer(Modifier.height(16.dp))
         }
     }
 }
 
 @Composable
-private fun IdleContent(onArm: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text(
-            text = "Đo thời gian tăng tốc 0–40, 0–60 km/h và 100m đầu tiên trực tiếp bằng dữ liệu tốc độ và bướm ga thật từ ECU.",
-            color = DashTextSecondary,
-            fontSize = 14.sp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(DashCardBackground)
-                .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
-                .padding(14.dp),
-        )
-        DragActionButton("Bắt đầu đo", DashCyan, onArm)
+private fun ChronoHeroCard(state: DragState, elapsedMs: Long, isNewRecord: Boolean) {
+    val (statusLabel, statusColor) = when (state) {
+        DragState.IDLE -> "Sẵn sàng" to DashTextSecondary
+        DragState.STAGED -> "Chờ xuất phát — Dừng < 3 km/h" to DashAmber
+        DragState.RUNNING -> "Đang bấm giờ" to DashGreen
+        DragState.FINISHED -> (if (isNewRecord) "Kỷ lục mới" else "Hoàn thành") to if (isNewRecord) DashGreen else DashCyan
     }
-}
 
-@Composable
-private fun StagedContent(onCancel: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(14.dp))
-                .background(DashCardBackground)
-                .border(1.dp, DashAmber.copy(alpha = 0.45f), RoundedCornerShape(14.dp))
-                .padding(24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
-            Icon(Icons.Default.Flag, contentDescription = null, tint = DashAmber, modifier = Modifier.size(28.dp))
-            Text("Sẵn sàng xuất phát", color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Text("Dừng hẳn xe về 0 km/h, sau đó vặn ga để đồng hồ tự động bấm giờ.", color = DashTextSecondary, fontSize = 13.sp, textAlign = TextAlign.Center)
-        }
-        DragActionButton("Hủy", DashTextSecondary, onCancel)
-    }
-}
-
-@Composable
-private fun RunningContent(elapsedMs: Long, to40Ms: Long?, to60Ms: Long?, to100mMs: Long?, onCancel: () -> Unit) {
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Text(
-            text = "${"%.2f".format(elapsedMs / 1000.0)}s",
-            color = Color.White,
-            fontFamily = ShareTechMono,
-            fontSize = 52.sp,
-            fontWeight = FontWeight.Bold,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.fillMaxWidth().padding(vertical = 10.dp),
-        )
-        SplitRow("0–40 km/h", to40Ms)
-        SplitRow("0–60 km/h", to60Ms)
-        SplitRow("100m đầu", to100mMs)
-        Spacer(Modifier.height(4.dp))
-        DragActionButton("Dừng lượt chạy", DashRed, onCancel)
-    }
-}
-
-@Composable
-private fun FinishedContent(run: DragRun?, best: DragRun?, isNewRecord: Boolean, onRetry: () -> Unit, onCancel: () -> Unit) {
-    if (run == null) return
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        if (isNewRecord) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = DashGreen, modifier = Modifier.size(20.dp))
-                Text("Kỷ lục mới", color = DashGreen, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
-        }
-        SplitRow("0–40 km/h", run.to40Ms, best?.to40Ms)
-        SplitRow("0–60 km/h", run.to60Ms, best?.to60Ms)
-        SplitRow("100m đầu", run.to100mMs, best?.to100mMs)
-        if (run.samples.size > 1) {
-            Text("Biểu đồ tốc độ / vòng tua", color = DashTextSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 6.dp))
-            DragChart(run.samples)
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), modifier = Modifier.fillMaxWidth().padding(top = 6.dp)) {
-            DragActionButton("Thử lại", DashCyan, onRetry, Modifier.weight(1f))
-            DragActionButton("Thoát", DashTextSecondary, onCancel, Modifier.weight(1f))
-        }
-    }
-}
-
-@Composable
-private fun SplitRow(label: String, timeMs: Long?, bestMs: Long? = null) {
-    Row(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .height(58.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(16.dp))
             .background(DashCardBackground)
-            .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
-            .padding(horizontal = 14.dp),
-        verticalAlignment = Alignment.CenterVertically,
+            .border(1.dp, if (state == DragState.RUNNING) DashGreen.copy(alpha = 0.55f) else if (state == DragState.STAGED) DashAmber.copy(alpha = 0.55f) else DashCardBorder, RoundedCornerShape(16.dp))
+            .padding(horizontal = 16.dp, vertical = 18.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Text(label, color = DashTextSecondary, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
-        if (bestMs != null && timeMs != null) {
-            Text("Kỷ lục ${"%.2f".format(bestMs / 1000.0)}s", color = DashTextSecondary, fontSize = 12.sp, modifier = Modifier.padding(end = 10.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+            StartTreeLamp(active = state == DragState.STAGED || state == DragState.RUNNING, color = DashAmber)
+            StartTreeLamp(active = state == DragState.STAGED || state == DragState.RUNNING, color = DashAmber)
+            StartTreeLamp(active = state == DragState.RUNNING || state == DragState.FINISHED, color = DashGreen)
         }
+
         Text(
-            text = timeMs?.let { "${"%.2f".format(it / 1000.0)}s" } ?: "--",
+            text = "${"%.2f".format(elapsedMs / 1000.0)} s",
+            color = Color.White,
+            fontFamily = ShareTechMono,
+            fontSize = 54.sp,
+            fontWeight = FontWeight.Bold,
+            textAlign = TextAlign.Center,
+        )
+
+        Row(
+            modifier = Modifier
+                .clip(RoundedCornerShape(99.dp))
+                .background(statusColor.copy(alpha = 0.14f))
+                .border(1.dp, statusColor.copy(alpha = 0.45f), RoundedCornerShape(99.dp))
+                .padding(horizontal = 12.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+        ) {
+            if (isNewRecord) {
+                Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = DashGreen, modifier = Modifier.size(14.dp))
+            }
+            Text(statusLabel, color = statusColor, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
+@Composable
+private fun StartTreeLamp(active: Boolean, color: Color) {
+    Box(
+        modifier = Modifier
+            .size(14.dp)
+            .clip(CircleShape)
+            .background(if (active) color else DashSurfaceRaised)
+            .border(1.dp, if (active) color else DashCardBorder, CircleShape),
+    )
+}
+
+@Composable
+private fun SplitMetricCard(label: String, timeMs: Long?, accent: Color, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .height(78.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(DashCardBackground)
+            .border(1.dp, if (timeMs != null) accent.copy(alpha = 0.4f) else DashCardBorder, RoundedCornerShape(13.dp))
+            .padding(horizontal = 10.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label, color = DashTextSecondary, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+        Text(
+            text = timeMs?.let { "${"%.2f".format(it / 1000.0)}s" } ?: "--.--",
             color = if (timeMs != null) Color.White else DashTextSecondary,
             fontFamily = ShareTechMono,
             fontSize = 20.sp,
             fontWeight = FontWeight.Bold,
+            maxLines = 1,
         )
     }
 }
 
 @Composable
-private fun DragActionButton(text: String, color: Color, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun PersonalBestCard(best: DragRun?) {
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(DashCardBackground)
+            .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
+            .padding(14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Icon(Icons.Default.EmojiEvents, contentDescription = null, tint = DashAmber, modifier = Modifier.size(18.dp))
+            Text("Kỷ lục cá nhân (ECU)", color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+        }
+        if (best == null) {
+            Text(
+                text = "Chưa có lượt chạy nào được lưu. Bấm Bắt đầu đo để thiết lập thành tích đầu tiên.",
+                color = DashTextSecondary,
+                fontSize = 12.sp,
+            )
+        } else {
+            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                BestInlineStat("0–40", best.to40Ms?.let { "${"%.2f".format(it / 1000.0)}s" } ?: "--")
+                BestInlineStat("0–60", best.to60Ms?.let { "${"%.2f".format(it / 1000.0)}s" } ?: "--")
+                BestInlineStat("100m", best.to100mMs?.let { "${"%.2f".format(it / 1000.0)}s" } ?: "--")
+            }
+        }
+    }
+}
+
+@Composable
+private fun BestInlineStat(label: String, value: String) {
+    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(label, color = DashTextSecondary, fontSize = 11.sp)
+        Text(value, color = DashAmber, fontFamily = ShareTechMono, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun LaunchGuideStrip() {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(13.dp))
+            .background(DashCardBackground)
+            .border(1.dp, DashCardBorder, RoundedCornerShape(13.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        GuideStep("1", "Dừng < 3 km/h", Modifier.weight(1f))
+        GuideStep("2", "Vặn ga >= 80%", Modifier.weight(1f))
+        GuideStep("3", "Tự bấm giờ", Modifier.weight(1f))
+    }
+}
+
+@Composable
+private fun GuideStep(step: String, text: String, modifier: Modifier = Modifier) {
+    Column(modifier = modifier, horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+        Text(step, color = DashCyan, fontFamily = ShareTechMono, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = DashTextSecondary, fontSize = 11.sp, textAlign = TextAlign.Center, maxLines = 1)
+    }
+}
+
+@Composable
+private fun DragActionButton(
+    text: String,
+    color: Color,
+    filled: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .height(48.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+            .height(52.dp)
+            .clip(RoundedCornerShape(13.dp))
+            .background(if (filled) color else color.copy(alpha = 0.14f))
+            .border(1.dp, if (filled) color else color.copy(alpha = 0.45f), RoundedCornerShape(13.dp))
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, color = color, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        Text(
+            text = text,
+            color = if (filled && color == DashCyan) Color(0xFF05070A) else if (filled) Color.White else color,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.Bold,
+        )
     }
 }
 
@@ -226,11 +353,10 @@ private fun DragChart(samples: List<DragSample>) {
     Canvas(
         modifier = Modifier
             .fillMaxWidth()
-            .height(160.dp)
-            .clip(RoundedCornerShape(14.dp))
-            .background(DashCardBackground)
-            .border(1.dp, DashCardBorder, RoundedCornerShape(14.dp))
-            .padding(12.dp),
+            .height(148.dp)
+            .clip(RoundedCornerShape(10.dp))
+            .background(DashBackground)
+            .padding(10.dp),
     ) {
         fun drawSeries(pts: List<Offset>, color: Color) {
             for (i in 0 until pts.size - 1) {
@@ -239,7 +365,7 @@ private fun DragChart(samples: List<DragSample>) {
         }
         val rpmPts = samples.map { Offset((it.timeMs / maxTime) * size.width, size.height - (it.rpm / maxRpm) * size.height) }
         val spdPts = samples.map { Offset((it.timeMs / maxTime) * size.width, size.height - (it.speedKmh / maxSpeed) * size.height) }
-        drawSeries(rpmPts, DashAmber.copy(alpha = 0.6f))
+        drawSeries(rpmPts, DashAmber.copy(alpha = 0.65f))
         drawSeries(spdPts, DashCyan)
     }
 }
