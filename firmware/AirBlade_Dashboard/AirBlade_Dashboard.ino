@@ -130,10 +130,9 @@ unsigned long wifiOtaStartedAt = 0;
 const unsigned long WIFI_OTA_TIMEOUT_MS = 5UL * 60UL * 1000UL;
 #define WIFI_OTA_SSID "HONDA_AB125_OTA"
 
-// Hardware Serial cho K-Line (L9637D)
+// Hardware Serial cho K-Line (L9637D) - 100% du lieu doc qua duy nhat K-Line DLC 4 chan
 #define RX_PIN 16
 #define TX_PIN 17
-#define PIN_SIDE_STAND 2
 
 // --- CAU HINH LOA I2S MAX98357A ---
 #define I2S_LRC_PIN   4
@@ -367,6 +366,11 @@ uint32_t supportedPids20 = 0;
 uint32_t supportedPids40 = 0;
 bool     pidDiscoveryDone = false;
 String   ecuIdHex = "";
+String   ecuPartNumber = "";
+float    tpsVolt = 0.0f;
+float    ectVolt = 0.0f;
+float    iatVolt = 0.0f;
+float    mapVolt = 0.0f;
 
 // Session Peaks & Health Flags
 uint16_t tripPeakRpm = 0;
@@ -1269,6 +1273,8 @@ static String buildConfigJson() {
   String safeName = bleDeviceName;
   safeName.replace("\"", "");
   s += ",\"name\":\"" + safeName + "\"";
+  if (ecuIdHex.length() > 0) s += ",\"ecmId\":\"" + ecuIdHex + "\"";
+  if (ecuPartNumber.length() > 0) s += ",\"ecuPart\":\"" + ecuPartNumber + "\"";
   s += "}";
   return s;
 }
@@ -1385,6 +1391,11 @@ void startWifiOtaServer() {
       j += ",\"vHi\":" + String(cfgVoltHigh10);
       j += ",\"name\":\"" + bleDeviceName + "\"";
       j += ",\"ecmId\":\"" + ecuIdHex + "\"";
+      j += ",\"ecuPart\":\"" + ecuPartNumber + "\"";
+      j += ",\"tpsV\":" + String(tpsVolt, 2);
+      j += ",\"ectV\":" + String(ectVolt, 2);
+      j += ",\"iatV\":" + String(iatVolt, 2);
+      j += ",\"mapV\":" + String(mapVolt, 2);
       char pidHex[32];
       snprintf(pidHex, sizeof(pidHex), "%08lX/%08lX/%08lX", (unsigned long)supportedPids00, (unsigned long)supportedPids20, (unsigned long)supportedPids40);
       j += ",\"pids\":\"" + String(pidHex) + "\"";
@@ -2336,14 +2347,33 @@ bool tryHondaKeihin72() {
     }
   }
 
+  // Doc ma phu tung / Calibration ID (Bang 0xD0, vd 38770-K2Z-...)
   delay(10);
-  int len11 = queryHonda72Table(0x11, rx, sizeof(rx));
-  if (len11 > 0) {
-    if (len11 == 5 && rx[0] == 0x02 && rx[1] == 0x05) {
-      delay(10);
-      int len17 = queryHonda72Table(0x17, rx, sizeof(rx));
-      if (len17 > 5) activeHonda72Table = 0x17;
-    } else if (len11 > 5) {
+  uint8_t rxD0[48];
+  int lenD0 = queryHonda72Table(0xD0, rxD0, sizeof(rxD0));
+  if (lenD0 > 5) {
+    String asciiPart = "";
+    String hexPart = "";
+    for (int i = 4; i < lenD0 - 1; i++) {
+      uint8_t c = rxD0[i];
+      if (c >= 0x20 && c <= 0x7E) asciiPart += (char)c;
+      char hx[3];
+      snprintf(hx, sizeof(hx), "%02X", c);
+      hexPart += hx;
+    }
+    asciiPart.trim();
+    ecuPartNumber = (asciiPart.length() >= 4) ? asciiPart : hexPart;
+  }
+
+  // Uu tien Bang 0x17 (Air Blade 125 2025), fallback ve 0x11
+  delay(10);
+  int len17 = queryHonda72Table(0x17, rx, sizeof(rx));
+  if (len17 > 5 && rx[0] == 0x02) {
+    activeHonda72Table = 0x17;
+  } else {
+    delay(10);
+    int len11 = queryHonda72Table(0x11, rx, sizeof(rx));
+    if (len11 > 5) {
       activeHonda72Table = 0x11;
     }
   }
@@ -2419,18 +2449,30 @@ static int readDtcMode(uint8_t modeByte, uint8_t expectedRespByte) {
 
 int readDTCs() {
   if (honda72Supported) {
-    uint8_t rx73[32];
-    int len73 = queryHonda72Table(0x73, rx73, sizeof(rx73));
-    if (len73 > 5 && rx73[0] == 0x02 && rx73[2] == 0x71) {
-      currentDTCCount = 0;
-      for (int i = 4; i + 1 < len73 - 1; i += 2) {
-        if (rx73[i] != 0 || rx73[i + 1] != 0) {
-          char buf[10];
-          snprintf(buf, sizeof(buf), "H%02X-%02X", rx73[i], rx73[i + 1]);
+    currentDTCCount = 0;
+    // 1. Ma loi hien tai (Current DTCs - Bang 0x74)
+    uint8_t rx74[32];
+    int len74 = queryHonda72Table(0x74, rx74, sizeof(rx74));
+    if (len74 > 5 && rx74[0] == 0x02 && rx74[2] == 0x71) {
+      for (int i = 4; i + 1 < len74 - 1; i += 2) {
+        if (rx74[i] != 0 || rx74[i + 1] != 0) {
+          char buf[12];
+          snprintf(buf, sizeof(buf), "C:%02X-%02X", rx74[i], rx74[i + 1]);
           addDtcUnique(String(buf));
         }
       }
-      return currentDTCCount;
+    }
+    // 2. Ma loi lich su (History/Stored DTCs - Bang 0x73)
+    uint8_t rx73[32];
+    int len73 = queryHonda72Table(0x73, rx73, sizeof(rx73));
+    if (len73 > 5 && rx73[0] == 0x02 && rx73[2] == 0x71) {
+      for (int i = 4; i + 1 < len73 - 1; i += 2) {
+        if (rx73[i] != 0 || rx73[i + 1] != 0) {
+          char buf[12];
+          snprintf(buf, sizeof(buf), "H:%02X-%02X", rx73[i], rx73[i + 1]);
+          addDtcUnique(String(buf));
+        }
+      }
     }
     return currentDTCCount;
   }
@@ -2597,24 +2639,48 @@ bool pollHonda72Live() {
   if (len < 18 || rx[0] != 0x02 || rx[2] != 0x71) return false;
 
   currentRPM   = ((uint16_t)rx[4] << 8) | rx[5];
+  tpsVolt      = (rx[6] * 5.0f) / 255.0f;
   currentTPS   = (rx[7] <= 100) ? rx[7] : (uint8_t)(((uint16_t)rx[7] * 100) / 255);
+  ectVolt      = (rx[8] * 5.0f) / 255.0f;
   currentECT   = (int)rx[9] - 40;
+  iatVolt      = (rx[10] * 5.0f) / 255.0f;
   currentIAT   = (int)rx[11] - 40;
+  mapVolt      = (rx[12] * 5.0f) / 255.0f;
   if (rx[13] != 0xFF) currentMAP = rx[13];
   currentVolt  = rx[16] / 10.0f;
   currentSpeed = rx[17];
   if (len >= 21) {
     currentInjectorTi = (((uint16_t)rx[18] << 8) | rx[19]) * 4;
   }
+  if (len >= 22) {
+    currentIgnitionTiming = (int8_t)(((int)rx[20] / 2) - 64);
+  }
+  if (len >= 24) {
+    currentO2Voltage = (rx[21] * 5.0f) / 255.0f;
+    currentSTFT = (int8_t)(((int)rx[22] * 100) / 128 - 100);
+  }
+  currentEngineLoad = (uint8_t)constrain((int)(currentTPS * 0.65f + (currentMAP > 25 ? (currentMAP - 25) * 0.45f : 0)), 0, 100);
 
-  uint8_t rxD1[24];
-  int lenD1 = queryHonda72Table(0xD1, rxD1, sizeof(rxD1));
-  if (lenD1 >= 6 && rxD1[0] == 0x02 && rxD1[2] == 0x71) {
-    uint8_t swByte = rxD1[lenD1 - 2];
-    if (swByte & 0x01) currentMotorcycleSwitches |= 0x01;
-    else currentMotorcycleSwitches &= ~0x01;
+  // Doc cong tac & tin hieu dau vao/ra (Bang 0x10 / 0xD1 - hoan toan qua L9637D K-Line)
+  uint8_t rxSw[24];
+  int lenSw = queryHonda72Table(0x10, rxSw, sizeof(rxSw));
+  if (lenSw >= 6 && rxSw[0] == 0x02 && rxSw[2] == 0x71) {
+    uint8_t sw1 = rxSw[4];
+    uint8_t sw2 = (lenSw >= 7) ? rxSw[5] : rxSw[lenSw - 2];
+    if (sw1 & 0x01) currentMotorcycleSwitches |= 0x01; else currentMotorcycleSwitches &= ~0x01; // Side stand
+    if (sw1 & 0x02) currentMotorcycleSwitches |= 0x02; else currentMotorcycleSwitches &= ~0x02; // Brake switch
+    if (sw1 & 0x04) currentMotorcycleSwitches |= 0x04; else currentMotorcycleSwitches &= ~0x04; // Starter switch
+    if (sw2 & 0x01) currentMotorcycleSwitches |= 0x08; else currentMotorcycleSwitches &= ~0x08; // Idling stop switch
+    if (sw2 & 0x02) currentMotorcycleSwitches |= 0x10; else currentMotorcycleSwitches &= ~0x10; // Idling stop active
   } else {
-    updateSmartSwitchesFromKLine();
+    int lenD1 = queryHonda72Table(0xD1, rxSw, sizeof(rxSw));
+    if (lenD1 >= 6 && rxSw[0] == 0x02 && rxSw[2] == 0x71) {
+      uint8_t swByte = rxSw[lenD1 - 2];
+      if (swByte & 0x01) currentMotorcycleSwitches |= 0x01;
+      else currentMotorcycleSwitches &= ~0x01;
+    } else {
+      updateSmartSwitchesFromKLine();
+    }
   }
   updateTripPeaks();
   checkSafetyAlerts();
@@ -2858,7 +2924,6 @@ void setup() {
   pinMode(BTN_BOOT_PIN, INPUT_PULLUP);
   initI2SAudio();
   KLineSerial.begin(K_LINE_BAUD, SERIAL_8N1, RX_PIN, TX_PIN);
-  pinMode(PIN_SIDE_STAND, INPUT_PULLUP);
   setupBLE();
 }
 
