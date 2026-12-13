@@ -23,8 +23,12 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Accept Android SDK Licenses
+        run: |
+          SDK_MGR=$(find "${ANDROID_HOME:-/usr/local/lib/android/sdk}" -name sdkmanager -type f 2>/dev/null | head -1)
+          if [ -n "$SDK_MGR" ]; then
+            yes | "$SDK_MGR" --licenses >/dev/null 2>&1 || true
+          fi
 
       - name: Setup Gradle cache
         uses: gradle/actions/setup-gradle@v4
@@ -149,7 +153,8 @@ jobs:
         run: |
           ls -lh release-assets/
           gh release create v3.0-latest release-assets/* \
+            --repo "${{ github.repository }}" \
             --title "Air Blade 125 MotoDash v3.0 (Latest Build)" \
             --notes "Automated CI build for Android APK, Unsigned iOS IPA, and ESP32-S3 N16R8 v3.0 Firmware." \
             --latest || \
-          gh release upload v3.0-latest release-assets/* --clobber
+          gh release upload v3.0-latest release-assets/* --repo "${{ github.repository }}" --clobber
